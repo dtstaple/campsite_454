@@ -298,6 +298,3 @@ def collect(
             "simplify": simplify,
         },
     }
-
-
-
