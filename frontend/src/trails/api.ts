@@ -209,6 +209,8 @@ export interface RouteSearch {
 export interface Region {
   id: string;
   label: string;
+  /** "planned" for a roadmap region (TM05-199): no data, listed disabled as "Coming soon". */
+  status: "live" | "planned";
   bbox: Bbox;
   states: string[];
   /** Named trails inside it: zero for a region in regions.yml that holds no data yet. */
