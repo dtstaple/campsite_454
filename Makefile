@@ -77,6 +77,7 @@ doctor:
 dev:
 	@echo "Backend:  $(VPY) backend/manage.py runserver        -> http://localhost:8000"
 	@echo "Frontend: cd frontend && npm run dev               -> http://localhost:5173"
+	@$(VPY) scripts/require_migrations.py
 	@echo "Running both; Ctrl-C stops both."
 	@trap 'kill 0' INT TERM; \
 		$(VPY) backend/manage.py runserver & \
@@ -93,6 +94,7 @@ dev-phone:
 	@if [ -z "$(LAN_IP)" ]; then echo "Couldn't find this machine's LAN address; run make dev-phone LAN_IP=192.168.x.y"; exit 1; fi
 	@echo "On the phone (same Wi-Fi): https://$(LAN_IP):5173/discover"
 	@echo "Accept the certificate warning once: it is this machine's own self-signed one."
+	@$(VPY) scripts/require_migrations.py
 	@echo "Running both; Ctrl-C stops both."
 	@trap 'kill 0' INT TERM; \
 		DEV_LAN_ORIGIN=https://$(LAN_IP):5173 $(VPY) backend/manage.py runserver 127.0.0.1:8000 & \
@@ -109,6 +111,7 @@ prewarm:
 	$(VPY) backend/manage.py prewarm_candidates "$(TRAILS)"
 
 backend:
+	@$(VPY) scripts/require_migrations.py
 	$(VPY) backend/manage.py runserver
 
 frontend:

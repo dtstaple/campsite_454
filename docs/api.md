@@ -642,6 +642,27 @@ Unknown `osm_id` → 404.
   marker colour never disagree. An unenriched site is `pending`, with `score` and
   `score_breakdown` null, and no 3DEP or Open-Meteo call is made for the list. The weather
   factor makes a score change over time: do not cache longer than an hour.
+- **`unavailable`** (TM05-198): the derived parts that could not be produced for this
+  trail, `[]` when everything was served. The route, its line and its campsite list are
+  the response; the derived parts (`profile`, `connections`, `terrain_along`, and each
+  campsite's score, legality, terrain and access) are read from separately built data.
+  When one fails, the failure is logged with its traceback, the part is served empty in
+  its usual shape (`connections: []`, `terrain_along.status: "unavailable"`, a campsite
+  with `score_status: "not_available"` and `terrain`, `access` and `legality` null), and an
+  entry names it:
+
+  ```json
+  "unavailable": [
+    {"section": "connections", "reason": "Connections could not be worked out (RuntimeError)."},
+    {"section": "campsites", "reason": "Scores, legality, terrain and access could not be read for 2 campsite(s).",
+     "campsites": ["way/1", "node/2"]}
+  ]
+  ```
+
+  Data that has simply not been built yet is not a failure and is not listed: an
+  unenriched campsite is `pending`, terrain and access are `null` before `make terrain` and
+  `compute_access`, and `terrain_along` says it has no zones. The same applies to
+  `GET /api/trails/<source_id>/trail/`.
 
 ### Measured (2026-10-02, local Docker PostGIS, median of 5 warm runs)
 
