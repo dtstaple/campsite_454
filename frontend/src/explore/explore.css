@@ -93,6 +93,20 @@
   color: var(--text-primary);
 }
 
+/* The group headings, "Available now" and "Coming soon" (TM05-199). */
+.place-select optgroup {
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-weight: var(--weight-semibold);
+}
+
+/* A roadmap region: dimmed, and the platform list greys a disabled option as well. */
+.place-select option:disabled,
+.place-select .place-option-soon {
+  color: var(--text-tertiary);
+  font-weight: var(--weight-regular);
+}
+
 .place-select .chevron {
   position: absolute;
   right: var(--space-sm);

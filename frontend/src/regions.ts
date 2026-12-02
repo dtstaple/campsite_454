@@ -20,6 +20,12 @@
  * Range pilot (TM05-173). Green Mountains VT and Maine are defined in
  * regions.yml but hold no data yet, and a shortcut to either would land the user on the
  * blank map this story exists to prevent. When one is ingested, add it here.
+ *
+ * The roadmap regions (TM05-199) are here too, marked `status: "planned"` exactly as in
+ * regions.yml, so the picker's "Coming soon" group survives the endpoint being down. They
+ * are kept out of REGIONS, which every place that moves the map reads, and listed in
+ * PLANNED_REGIONS for the picker alone. Promoting one is deleting its `status` here and in
+ * regions.yml.
  */
 
 import type * as maplibregl from "maplibre-gl";
@@ -30,14 +36,27 @@ export interface Region {
   id: string;
   label: string;
   bbox: Bbox;
+  /** "planned": on the roadmap, listed disabled under "Coming soon". Absent: live. */
+  status?: "planned";
 }
 
-export const REGIONS: readonly Region[] = [
+const CONFIGURED: readonly Region[] = [
   { id: "adirondacks", label: "Adirondacks", bbox: [-75.4, 43.0, -73.3, 44.9] },
   { id: "white-mountains-nh", label: "White Mountains", bbox: [-72.0, 43.85, -70.95, 44.55] },
   // TM05-173, the Western USA pilot: a small box over Brainard Lake and the Indian Peaks.
   { id: "front-range-co", label: "Front Range (CO)", bbox: [-105.7, 40.02, -105.52, 40.12] },
+  // TM05-199, the roadmap: no data yet, so never a place the map can be sent.
+  { id: "colorado-rockies", label: "Colorado Rockies", bbox: [-108.0, 37.5, -105.8, 39.7], status: "planned" },
+  { id: "wind-river-wy", label: "Wind River Range, Wyoming", bbox: [-110.2, 42.5, -109.2, 43.5], status: "planned" },
+  { id: "chugach-ak", label: "Chugach, Alaska", bbox: [-150.0, 60.5, -148.5, 61.5], status: "planned" },
+  { id: "scottish-highlands", label: "Scottish Highlands", bbox: [-6.3, 56.4, -3.0, 58.6], status: "planned" },
 ];
+
+/** The regions with data: the shortcuts, the start location's nearest region, the camera clamp. */
+export const REGIONS: readonly Region[] = CONFIGURED.filter((region) => region.status !== "planned");
+
+/** The roadmap regions, for the picker's "Coming soon" group only. */
+export const PLANNED_REGIONS: readonly Region[] = CONFIGURED.filter((region) => region.status === "planned");
 
 /**
  * Where the map opens.

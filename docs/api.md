@@ -1180,7 +1180,13 @@ Each result's card data:
 ### `GET /api/regions/`
 
 The regions in `regions.yml`, for the page's selector and the map's place bar:
-`{id, label, bbox, center, states, trails, loaded, areas}`.
+`{id, label, status, bbox, center, states, trails, loaded, areas}`.
+- `status` (TM05-199) is `"live"`, or `"planned"` for a roadmap region (`status: planned`
+  in `regions.yml`). Planned regions come after the live ones, always with `loaded: false`,
+  `trails: 0` and no `areas`. The map's region selector lists them, disabled, under
+  "Coming soon"; the Discover trails page leaves them out. Every pipeline command refuses
+  a planned region, so promoting one is deleting its `status` line (here and in
+  `frontend/src/regions.ts`, the fallback list) and then running its ingest.
 - `trails` is the number of named routes in the region's box. The page lists regions with
   no trails yet as disabled.
 - `center` is the middle of the box, where the map's weather strip asks for a region-wide

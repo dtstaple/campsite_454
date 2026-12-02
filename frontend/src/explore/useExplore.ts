@@ -13,22 +13,23 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type * as maplibregl from "maplibre-gl";
-import { bboxCenter, REGIONS as FALLBACK_REGIONS } from "../regions";
+import { bboxCenter, PLANNED_REGIONS, REGIONS as FALLBACK_REGIONS } from "../regions";
 import { fetchRegions, type Region } from "../trails/api";
 import { addAreaLayer, setAreaOutline } from "./areaLayer";
 import { flyToPlace } from "./camera";
-import { placeAt, placeKey, selectableRegions, type Place } from "./places";
+import { choosePlace, pickerGroups, placeAt, placeKey, selectableRegions, type Place, type PickerGroup } from "./places";
 
 /** After the map stops, how long to wait before working out where it is. */
 const SETTLE_MS = 250;
 
 function fallbackRegions(): Region[] {
-  return FALLBACK_REGIONS.map((region) => ({
+  const live = FALLBACK_REGIONS.map((region) => ({ ...region, status: "live" as const, loaded: true }));
+  const planned = PLANNED_REGIONS.map((region) => ({ ...region, status: "planned" as const, loaded: false }));
+  return [...live, ...planned].map((region) => ({
     ...region,
     states: [],
     trails: 0,
     center: bboxCenter(region.bbox),
-    loaded: true,
     areas: [],
   }));
 }
@@ -36,10 +37,13 @@ function fallbackRegions(): Region[] {
 export interface Explore {
   /** The regions the selector offers. Empty until they load. */
   regions: Region[];
+  /** The selector's groups: those regions, then the roadmap ones, disabled (TM05-199). */
+  groups: PickerGroup[];
   /** "ready", or "fallback" when /api/regions/ failed and only the built-in list is offered. */
   status: "loading" | "ready" | "fallback";
   place: Place | null;
-  /** Fly to a region (areaId null: the whole region) or one of its areas. */
+  /** Fly to a region (areaId null: the whole region) or one of its areas. A planned or
+   *  unloaded region is ignored: only selectable regions resolve (places.choosePlace). */
   select: (regionId: string, areaId: string | null) => void;
 }
 
@@ -99,10 +103,8 @@ export function useExplore(map: maplibregl.Map | null): Explore {
 
   const select = useCallback(
     (regionId: string, areaId: string | null) => {
-      const region = regions?.find((candidate) => candidate.id === regionId);
-      if (!region) return;
-      const area = areaId ? (region.areas.find((candidate) => candidate.id === areaId) ?? null) : null;
-      const next = { region, area };
+      const next = choosePlace(regions ?? [], regionId, areaId);
+      if (!next) return;
       // Set even when it is the same place: choosing it again re-frames the map there.
       placeRef.current = next;
       setPlace(next);
@@ -112,5 +114,6 @@ export function useExplore(map: maplibregl.Map | null): Explore {
   );
 
   const offered = useMemo(() => selectableRegions(regions ?? []), [regions]);
-  return { regions: offered, status, place, select };
+  const groups = useMemo(() => pickerGroups(regions ?? []), [regions]);
+  return { regions: offered, groups, status, place, select };
 }

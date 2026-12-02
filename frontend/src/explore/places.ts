@@ -29,9 +29,60 @@ export const AREA_MIN_ZOOM = 10;
 /** How far past an area's box (as a fraction of its size) the centre may drift and still be in it. */
 export const HYSTERESIS = 0.15;
 
+/** A roadmap region (regions.yml `status: planned`, TM05-199): no data, never a place. */
+export function isPlanned(region: Region): boolean {
+  return region.status === "planned";
+}
+
 /** The regions the selector offers: those with data, in regions.yml order. */
 export function selectableRegions(regions: readonly Region[]): Region[] {
-  return regions.filter((region) => region.loaded);
+  return regions.filter((region) => region.loaded && !isPlanned(region));
+}
+
+/** The roadmap regions, in regions.yml order: shown, never offered. */
+export function plannedRegions(regions: readonly Region[]): Region[] {
+  return regions.filter(isPlanned);
+}
+
+export const AVAILABLE_HEADING = "Available now";
+export const COMING_SOON = "Coming soon";
+
+/** One labelled group of the region picker. `selectable` false: every entry is disabled. */
+export interface PickerGroup {
+  id: "available" | "planned";
+  label: string;
+  selectable: boolean;
+  regions: Region[];
+}
+
+/**
+ * The region picker's groups: the regions with data, then the roadmap. Empty groups are
+ * left out. A region that is neither (in regions.yml, not loaded) is in neither: picking it
+ * would fly to a blank map, and it is not on the roadmap either.
+ */
+export function pickerGroups(regions: readonly Region[]): PickerGroup[] {
+  const groups: PickerGroup[] = [
+    { id: "available", label: AVAILABLE_HEADING, selectable: true, regions: selectableRegions(regions) },
+    { id: "planned", label: COMING_SOON, selectable: false, regions: plannedRegions(regions) },
+  ];
+  return groups.filter((group) => group.regions.length > 0);
+}
+
+/**
+ * The region a picker choice may move the map to, or null. The only lookup the selector's
+ * handler makes, so a planned or unloaded id (a stale option, a forged event) goes nowhere.
+ */
+export function chosenRegion(regions: readonly Region[], id: string): Region | null {
+  return selectableRegions(regions).find((region) => region.id === id) ?? null;
+}
+
+/** The place a picker choice moves to (areaId null: the whole region), or null for a region
+ *  that cannot be chosen. useExplore's select() does nothing else to resolve a choice. */
+export function choosePlace(regions: readonly Region[], regionId: string, areaId: string | null): Place | null {
+  const region = chosenRegion(regions, regionId);
+  if (!region) return null;
+  const area = areaId ? (region.areas.find((candidate) => candidate.id === areaId) ?? null) : null;
+  return { region, area };
 }
 
 /** A stable key: "adirondacks" or "adirondacks/high-peaks". */

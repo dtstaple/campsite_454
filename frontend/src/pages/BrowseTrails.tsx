@@ -79,7 +79,8 @@ export default function BrowseTrails() {
   useEffect(() => {
     const controller = new AbortController();
     fetchRegions(controller.signal)
-      .then(setRegions)
+      // The roadmap regions (TM05-199) belong to the map's picker, not to browsing trails.
+      .then((found) => setRegions(found.filter((r) => r.status !== "planned")))
       .catch(() => !controller.signal.aborted && setRegions([]));
     return () => controller.abort();
   }, []);

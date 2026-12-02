@@ -13,7 +13,7 @@ from analysis.analyses import elevation
 from analysis.analyses.elevation import RouteProfile
 from enrichment.models import RouteFacts
 from geodata.models import METRIC_SRID, Campsite, TrailRoute
-from pipeline.regions import load_regions
+from pipeline.regions import load_planned, load_regions
 
 pytestmark = [pytest.mark.django_db, pytest.mark.integration]
 
@@ -151,7 +151,8 @@ def test_without_cards_there_is_no_card_data():
 def test_the_regions_endpoint_lists_regions_yml_with_trail_counts():
     route(1, "Adirondack Trail", ADIRONDACKS)
     regions = APIClient().get("/api/regions/").json()
-    assert [r["id"] for r in regions] == list(load_regions())
+    # The live regions in config order, then the roadmap ones (TM05-199).
+    assert [r["id"] for r in regions] == list(load_regions()) + list(load_planned())
     by_id = {r["id"]: r for r in regions}
     assert by_id["adirondacks"]["trails"] == 1
     assert by_id["white-mountains-nh"]["trails"] == 0
