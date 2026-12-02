@@ -415,11 +415,16 @@ the ingest run record does for reference data.
 
 ### Weather, the first analysis
 
-`analysis/analyses/weather.py`, verified live before use on 2026-10-02:
+`analysis/analyses/weather.py`, verified live before use on 2026-10-02, and again with
+the version 2 fields (feels-like, wind direction, `is_day`, the hourly block, for the map's
+weather strip) on 2026-11-18:
 
 ```
 GET https://api.open-meteo.com/v1/forecast?latitude=…&longitude=…
-    &current=temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m,weather_code
+    &current=temperature_2m,apparent_temperature,precipitation,wind_speed_10m,
+             wind_direction_10m,wind_gusts_10m,weather_code,is_day
+    &hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,
+            weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day
     &daily=temperature_2m_min,temperature_2m_max,precipitation_sum,
            precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max
     &forecast_days=3&timezone=auto
@@ -427,8 +432,8 @@ GET https://api.open-meteo.com/v1/forecast?latitude=…&longitude=…
 ```
 
 The full recorded response is `tests/fixtures/open_meteo_forecast.json`. The stored value
-keeps only the grid cell, the current conditions and one row per day; the payload is
-discarded. A response that does not have the verified shape raises `AnalysisError` instead
+keeps only the grid cell, the current conditions, the next 24 hours and one row per day;
+the payload is discarded. A response that does not have the verified shape raises `AnalysisError` instead
 of being cached half-understood. It is fetched with one quick retry and a 5 s timeout,
 because it sits on the scoring path, where failing fast and reporting the factor as
 `not_available` beats making someone wait.

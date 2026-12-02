@@ -25,6 +25,20 @@ function before(map: maplibregl.Map, ids: string[]): string | undefined {
 }
 
 /** Add both zone overlays and the (empty) viewshed layers. Call once, after addMapLayers. */
+/**
+ * Scale every zone fill by `factor` (1 = the theme's opacity). The map dims the analysis
+ * overlays together while more than one is on, so stacked translucent fills stay readable
+ * instead of adding up to an opaque wash (see stackedOverlayFactor in terrain/zones.ts).
+ */
+export function setZoneFillScale(map: maplibregl.Map, factor: number): void {
+  for (const zone of ZONES) {
+    const [fill] = zoneLayerIds(zone.id);
+    if (map.getLayer(fill)) {
+      map.setPaintProperty(fill, "fill-opacity", numericToken(`${zone.token}-fill-opacity`, 0.35) * factor);
+    }
+  }
+}
+
 export function addTerrainOverlays(
   map: maplibregl.Map,
   visible: Record<ZoneOverlay, boolean>,

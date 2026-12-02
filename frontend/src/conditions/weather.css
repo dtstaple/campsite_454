@@ -1,0 +1,457 @@
+/* The weather strip in the place bar, and its expanded forecast (WeatherStrip.tsx).
+ * Every value comes from theme.css tokens. Numbers are tabular so the hours line up. */
+
+.weather-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  flex: 1.4 1 0;
+  justify-content: flex-end;
+  min-width: 0;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  transition: opacity var(--transition);
+}
+
+.weather-strip.is-empty {
+  flex: 0 0 0;
+}
+
+/* The previous place's numbers stay up, dimmed, while the next place's arrive. */
+.weather-strip.is-loading .weather-now,
+.weather-strip.is-loading .weather-hours {
+  opacity: var(--opacity-quiet);
+}
+
+.weather-status {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.weather-status.is-error {
+  color: var(--text-secondary);
+}
+
+/* --- now: one button, the whole line is the disclosure ------------------------------- */
+
+/* The now line keeps its words whole; the hourly row beside it gives way instead. */
+.weather-now {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex: none;
+  min-width: 0;
+  min-height: var(--chip-height);
+  padding: var(--space-xs) var(--space-sm);
+  background: none;
+  color: inherit;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--transition),
+    border-color var(--transition);
+}
+
+.weather-now:hover,
+.weather-strip.is-open .weather-now {
+  background: var(--bg-raised);
+  border-color: var(--border-subtle);
+}
+
+.weather-now:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.weather-now > .weather-icon {
+  flex: none;
+  color: var(--text-primary);
+}
+
+.weather-temp {
+  flex: none;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+}
+
+/* "Clear · Feels like 31° · NW wind 12 mph": one line that gives way from the right. */
+.weather-parts {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  min-width: 0;
+  /* One line; a part that does not fit wraps out of sight whole, never cut mid-word. */
+  height: calc(var(--text-sm) * var(--leading-snug));
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.weather-sky {
+  color: var(--text-primary);
+}
+
+.weather-part::before {
+  content: "·";
+  padding: 0 var(--space-xs);
+  color: var(--text-tertiary);
+}
+
+/* Said by the hourly row on a desktop; on a phone it is the only look ahead. */
+.weather-outlook {
+  display: none;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.weather-flag {
+  flex: none;
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--conditions-alert);
+  border-radius: var(--radius-sm);
+  color: var(--conditions-alert);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  white-space: nowrap;
+}
+
+.weather-flag.is-severe {
+  border-color: var(--conditions-alert-severe);
+  color: var(--conditions-alert-severe);
+}
+
+.weather-flag.is-stale {
+  border-color: var(--border-strong);
+  color: var(--text-tertiary);
+  font-weight: var(--weight-medium);
+}
+
+.weather-now .chevron {
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+/* --- the hours ahead, one quiet column each --------------------------------------------
+ * As many whole hours as fit: the list wraps, and only its first line is shown, so an
+ * hour is never cut in half at the edge. */
+
+.weather-hours {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 0 1 auto;
+  min-width: 0;
+  height: var(--chip-height);
+  margin: 0;
+  padding: 0 0 0 var(--space-md);
+  overflow: hidden;
+  list-style: none;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.weather-hour {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  justify-items: start;
+  column-gap: 2px;
+  width: var(--weather-hour-width);
+  height: var(--chip-height);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+}
+
+.weather-hour-time {
+  grid-column: 1 / -1;
+  color: var(--text-secondary);
+}
+
+.weather-hour .weather-icon {
+  color: var(--text-secondary);
+}
+
+.weather-hour-temp {
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+/* A chance of precipitation rides beside the time, in the water blue; dry hours stay quiet. */
+.weather-hour-chance {
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: end;
+  color: var(--weather-wet);
+}
+
+.weather-hour-chance.is-dry {
+  display: none;
+}
+
+/* --- the expanded forecast ------------------------------------------------------------- */
+
+.weather-forecast {
+  position: absolute;
+  top: calc(100% + var(--space-xs));
+  right: var(--space-md);
+  width: min(var(--weather-panel-width), calc(100% - 2 * var(--space-md)));
+  max-height: var(--weather-panel-max-height);
+  overflow-y: auto;
+  display: grid;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-base) var(--space-base);
+  background: var(--bg-floating);
+  backdrop-filter: blur(var(--blur-floating));
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-panel);
+  font-variant-numeric: tabular-nums;
+}
+
+.weather-forecast-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.weather-forecast-title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+}
+
+.weather-forecast-place {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.weather-range {
+  color: var(--text-secondary);
+}
+
+.weather-close {
+  flex: none;
+  padding: var(--space-xs) var(--space-sm);
+  background: none;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.weather-close:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.weather-close:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.weather-note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.weather-source {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+}
+
+/* The table scrolls sideways inside the panel; the row labels stay put. */
+.weather-table-scroll {
+  overflow-x: auto;
+  margin: 0 calc(var(--space-base) * -1);
+  padding: 0 var(--space-base) var(--space-xs);
+}
+
+.weather-table-scroll:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.weather-table {
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.weather-table th,
+.weather-table td {
+  min-width: var(--weather-cell-width);
+  padding: var(--space-xs) 0;
+  text-align: center;
+  font-weight: var(--weight-regular);
+  white-space: nowrap;
+}
+
+.weather-table th[scope="row"] {
+  position: sticky;
+  left: calc(var(--space-base) * -1);
+  z-index: 1;
+  min-width: 0;
+  padding-right: var(--space-md);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  text-align: left;
+}
+
+.weather-table thead th {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.weather-table thead th:nth-child(2) {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.weather-table td {
+  color: var(--text-secondary);
+}
+
+.weather-table .is-temperature td {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.weather-table td.is-wet {
+  color: var(--weather-wet);
+}
+
+.weather-table td.is-quiet {
+  color: var(--text-secondary);
+}
+
+.weather-table .weather-icon {
+  vertical-align: middle;
+  color: var(--text-secondary);
+}
+
+.weather-wind-cell span,
+.weather-wind-cell svg {
+  vertical-align: middle;
+}
+
+.wind-arrow {
+  margin-right: 2px;
+  color: var(--text-tertiary);
+}
+
+/* --- alerts, in full, above the hours ------------------------------------------------ */
+
+.weather-alerts {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weather-alert details {
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--conditions-alert);
+  border-radius: var(--radius-md);
+}
+
+.weather-alert.is-severe details {
+  border-color: var(--conditions-alert-severe);
+}
+
+.weather-alert summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-sm);
+  cursor: pointer;
+}
+
+.weather-alert summary:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.weather-alert-event {
+  color: var(--conditions-alert);
+  font-weight: var(--weight-semibold);
+}
+
+.weather-alert.is-severe .weather-alert-event {
+  color: var(--conditions-alert-severe);
+}
+
+.weather-alert-until {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.weather-alert-headline,
+.weather-alert-text {
+  margin: var(--space-sm) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  white-space: pre-line;
+}
+
+.weather-alert-headline {
+  color: var(--text-primary);
+}
+
+/* --- smaller screens ------------------------------------------------------------------- */
+
+@media (max-width: 1279px) {
+  /* The feels-like and wind words give way to the hours. */
+  .weather-part {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .weather-strip {
+    flex: none;
+    gap: 0;
+  }
+
+  /* Sky glyph, temperature and an alert flag: the rest is a tap away. */
+  .weather-hours,
+  .weather-parts,
+  .weather-outlook {
+    display: none;
+  }
+
+  .weather-now {
+    min-height: var(--touch-target);
+    padding: 0 var(--space-xs);
+  }
+
+  .weather-flag {
+    max-width: 6em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Full width under the place bar (its containing block). */
+  .weather-forecast {
+    left: calc(var(--space-sm) + env(safe-area-inset-left));
+    right: calc(var(--space-sm) + env(safe-area-inset-right));
+    width: auto;
+  }
+}

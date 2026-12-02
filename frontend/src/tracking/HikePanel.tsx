@@ -4,6 +4,10 @@
  * screen-lock note on top; at peek just the glance row shows. It is honest about the
  * limits of tracking in a phone browser.
  *
+ * Kept compact (map redesign): the status, the glance row (elapsed, distance, mile or
+ * pace), the trail progress line and the controls are always shown; the detailed stats,
+ * the campsites ahead, the simulation speed and the GPS notes fold under "More".
+ *
  * Also draws the breadcrumb: the recorded track, one line per segment, so a pause or a
  * hidden stretch is a visible gap rather than a straight line across it.
  */
@@ -22,6 +26,7 @@ import { SPEEDS } from "./simulate";
 import { hikeStats, trackLines } from "./track";
 import type { Hike } from "./useHike";
 import { useWakeLock } from "./useWakeLock";
+import { Chevron } from "../conditions/WeatherIcon";
 import "./tracking.css";
 
 const SOURCE = "hike-track";
@@ -37,6 +42,7 @@ export default function HikePanel({ map, hike, signedIn }: Props) {
   const { recording, now } = hike;
   useBreadcrumb(map, recording ? trackLines(recording) : null);
   const wakeLock = useWakeLock(recording?.status === "running");
+  const [more, setMore] = useState(false);
   if (!recording) return null;
 
   const stats = hikeStats(recording, now);
@@ -96,6 +102,36 @@ export default function HikePanel({ map, hike, signedIn }: Props) {
         <Finish hike={hike} signedIn={signedIn} defaultName={defaultHikeName(recording.trail?.name ?? null, recording.startedAt)} />
       )}
 
+      {progress && (
+        <p className="hike-progress">
+          {miles(progress.leftM)} left · ETA {duration(progress.etaMinutes)}{" "}
+          <span className="hike-basis">
+            {progress.etaBasis === "pace" ? "at your pace" : "by Naismith's rule, until your pace is known"}
+          </span>
+        </p>
+      )}
+
+      {status === "running" && (
+        <p className="hike-note is-phone">
+          Keep the screen on. iPhone web apps can't track with the screen locked.
+          {(wakeLock === "unavailable" || wakeLock === "refused") &&
+            " This browser won't keep the screen awake, so set auto-lock to Never while you track."}
+        </p>
+      )}
+
+      <button
+        type="button"
+        className="hike-more"
+        aria-expanded={more}
+        aria-controls="hike-details"
+        onClick={() => setMore((value) => !value)}
+      >
+        {more ? "Fewer details" : "More details"}
+        <Chevron open={more} />
+      </button>
+
+      {more && (
+      <div className="hike-details" id="hike-details">
       {recording.simulation && status !== "stopped" && (
         <div className="hike-speed" role="group" aria-label="Simulation speed">
           <span className="hike-note">Simulated walk</span>
@@ -113,14 +149,6 @@ export default function HikePanel({ map, hike, signedIn }: Props) {
         </div>
       )}
 
-      {status === "running" && (
-        <p className="hike-note is-phone">
-          Keep the screen on. iPhone web apps can't track with the screen locked.
-          {(wakeLock === "unavailable" || wakeLock === "refused") &&
-            " This browser won't keep the screen awake, so set auto-lock to Never while you track."}
-        </p>
-      )}
-
       <dl className="hike-stats">
         <Stat label="Moving" value={clock(stats.movingMs)} hint={`Elapsed less stops of ${TRACKING.stopMinMs / 60_000} min or more`} />
         {progress && <Stat label="Pace" value={pace(stats.paceMinPerMi)} />}
@@ -130,13 +158,7 @@ export default function HikePanel({ map, hike, signedIn }: Props) {
       </dl>
 
       {progress && (
-        <section className="hike-trail" aria-label="On the trail">
-          <p>
-            {miles(progress.leftM)} left · ETA {duration(progress.etaMinutes)}{" "}
-            <span className="hike-basis">
-              {progress.etaBasis === "pace" ? "at your pace" : "by Naismith's rule, until your pace is known"}
-            </span>
-          </p>
+        <section className="hike-trail" aria-label="Next places to camp">
           {progress.ahead.length > 0 ? (
             <ol className="hike-ahead" aria-label="Next places to camp">
               {progress.ahead.map(({ stop, aheadM }) => (
@@ -152,13 +174,17 @@ export default function HikePanel({ map, hike, signedIn }: Props) {
         </section>
       )}
 
-      {farNote && <p className="hike-note is-info">{farNote} Tracking anyway.</p>}
-      {hike.problem && <p className="hike-note is-info">{hike.problem}</p>}
       {recording.dropped > 0 && (
         <p className="hike-note">
           {recording.dropped} imprecise fix{recording.dropped === 1 ? "" : "es"} ignored (worse than ±{TRACKING.maxAccuracyM} m).
         </p>
       )}
+      </div>
+      )}
+
+      {/* Problems are never folded away. */}
+      {farNote && <p className="hike-note is-info">{farNote} Tracking anyway.</p>}
+      {hike.problem && <p className="hike-note is-info">{hike.problem}</p>}
 
     </Sheet>
   );

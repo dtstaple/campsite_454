@@ -32,6 +32,7 @@
   .app .overlay-left {
     top: calc(var(--space-sm) + var(--phone-search-height));
     left: calc(var(--space-sm) + env(safe-area-inset-left));
+    width: auto;
     max-width: calc(100% - 2 * var(--space-sm));
   }
 
@@ -46,7 +47,10 @@
     margin-bottom: env(safe-area-inset-bottom);
   }
 
+  /* The view controls ride above the sheet at the bottom left, under the location row. */
   .app .basemap-toggle {
+    top: auto;
+    right: auto;
     left: calc(var(--space-sm) + env(safe-area-inset-left));
     /* Above the open sheet, or else above MapLibre's attribution strip. */
     bottom: calc(var(--sheet-height, var(--phone-attribution-height)) + var(--space-sm) + env(safe-area-inset-bottom));
@@ -55,6 +59,28 @@
   .app .live-controls {
     left: calc(var(--space-sm) + env(safe-area-inset-left));
     bottom: calc(var(--sheet-height, var(--phone-attribution-height)) + var(--space-sm) + var(--live-controls-lift) + env(safe-area-inset-bottom));
+    /* Left of the zoom and compass column at the right edge. */
+    max-width: calc(100% - 2 * var(--space-sm) - var(--touch-target) - var(--space-md));
+    /* One row, always: a fourth button (Simulate, dev builds and ?demo=1) scrolls rather
+     * than wrapping onto a second row over the route planner. */
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .app .live-button {
+    flex: none;
+  }
+
+  /* The open layer list runs down most of a phone's map: the closed route planner's pill
+   * waits until it is folded instead of sitting on the list. */
+  .app:has(.layer-panel.is-open) .route-planner.is-closed {
+    display: none;
+  }
+
+  .app .live-button {
+    min-height: var(--touch-target);
+    padding: var(--space-xs) var(--space-sm);
   }
 
   /* Touch targets: a thumb's height (--touch-target) where a finger has to hit them. */

@@ -12,6 +12,12 @@
 # later sprints as additional entries in this file -- adding a region is a config change,
 # never a code change. Alaska will need much larger extents and has far sparser OSM trail
 # coverage, so expect its trail ingest to return comparatively little.
+#
+# `areas` (optional) are the smaller places the map's region selector offers inside a
+# region. Each names one PAD-US unit (`padus`, the unit's exact name in the public land
+# data), so its outline is a real boundary rather than a drawn box: /api/regions/ reads
+# the unit's extent and a point inside it from PostGIS. The ingest ignores `areas`. An
+# area whose unit is not loaded yet is left out of the response, not guessed.
 
 regions:
   adirondacks:
@@ -21,6 +27,16 @@ regions:
     notes: >
       Roughly the Blue Line. Large amounts of Forest Preserve where dispersed camping is
       legal, which makes it the best region to validate the scoring model against.
+    areas:
+      - {id: high-peaks, label: High Peaks, padus: High Peaks Wilderness}
+      - {id: giant-mountain, label: Giant Mountain, padus: Giant Mountain Wilderness}
+      - {id: saranac-lakes, label: Saranac Lakes, padus: Saranac Lakes Wild Forest}
+      - {id: five-ponds, label: Five Ponds, padus: Five Ponds Wilderness}
+      - {id: west-canada-lake, label: West Canada Lake, padus: West Canada Lake Wilderness}
+      - {id: siamese-ponds, label: Siamese Ponds, padus: Siamese Ponds Wilderness}
+      - {id: pharaoh-lake, label: Pharaoh Lake, padus: Pharaoh Lake Wilderness}
+      - {id: lake-george, label: Lake George, padus: Lake George Wild Forest}
+      - {id: silver-lake, label: Silver Lake, padus: Silver Lake Wilderness}
 
   white-mountains-nh:
     label: White Mountains
@@ -29,6 +45,14 @@ regions:
     notes: >
       White Mountain National Forest and the Presidential Range. Dense trail network and
       heavy AMC hut infrastructure, so expect many closely spaced candidate sites.
+    areas:
+      - {id: presidential-range, label: Presidential Range, padus: Presidential Range-Dry River Wilderness}
+      - {id: great-gulf, label: Great Gulf, padus: Great Gulf Wilderness}
+      - {id: pemigewasset, label: Pemigewasset, padus: Pemigewasset Wilderness}
+      - {id: franconia-notch, label: Franconia Notch, padus: Franconia Notch State Park}
+      - {id: crawford-notch, label: Crawford Notch, padus: Crawford Notch State Park}
+      - {id: sandwich-range, label: Sandwich Range, padus: Sandwich Range Wilderness}
+      - {id: wild-river, label: Wild River, padus: Wild River Wilderness}
 
   green-mountains-vt:
     label: Green Mountains

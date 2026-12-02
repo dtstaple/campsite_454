@@ -79,6 +79,20 @@ def test_forecast_has_three_days_with_source_and_fetch_time(client, upstream):
     assert body["location"] == {"lat": 44.18, "lon": -73.95}
 
 
+def test_forecast_has_conditions_now_and_the_next_hours_for_the_weather_strip(client, upstream):
+    forecast = client.get(URL, HERE).json()["forecast"]
+
+    current = forecast["current"]
+    assert current["temperature_c"] == FORECAST["current"]["temperature_2m"]
+    assert current["apparent_temperature_c"] == FORECAST["current"]["apparent_temperature"]
+    assert current["wind_direction_deg"] == FORECAST["current"]["wind_direction_10m"]
+    assert current["weather_code"] == FORECAST["current"]["weather_code"]
+    hours = forecast["hourly"]
+    assert len(hours) == weather.HOURLY_KEPT
+    assert hours[0]["time"] == "2026-10-02T16:00"
+    assert {"precipitation_probability_pct", "wind_direction_deg"} <= set(hours[0])
+
+
 def test_active_alerts_are_listed_most_severe_first_with_source(client, upstream):
     section = client.get(URL, HERE).json()["alerts"]
 

@@ -3,7 +3,7 @@
 /* Desktop: a small panel bottom left, above the location buttons. */
 .hike-panel {
   top: auto;
-  bottom: calc(var(--space-md) + var(--live-controls-lift) + var(--hike-panel-lift));
+  bottom: calc(var(--space-md) + var(--map-control-size) + var(--space-sm) + env(safe-area-inset-bottom));
   left: calc(var(--space-md) + env(safe-area-inset-left));
   z-index: 3;
   width: var(--hike-panel-width);
@@ -265,4 +265,50 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-xs);
+}
+
+/* The progress line, always shown: "3.2 mi left · ETA 1 h 40 min". */
+.hike-progress {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+/* "More details": a quiet disclosure, the panel's secondary half. */
+.hike-more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  align-self: flex-start;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.hike-more:hover {
+  color: var(--text-primary);
+}
+
+.hike-more:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.hike-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* While a hike is on, the left rail stops above the hike panel instead of running under it:
+ * the layer list scrolls in what is left. */
+.app.is-hiking .overlay-left {
+  max-height: calc(100% - var(--map-search-height) - var(--hike-panel-reserve));
 }

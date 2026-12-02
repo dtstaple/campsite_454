@@ -13,9 +13,17 @@
 
 import type * as maplibregl from "maplibre-gl";
 import { landmarkColors, numericToken } from "../theme";
-import { LABEL_PROPERTY, PEAK_MIN_ZOOM, TRAILHEAD_MIN_ZOOM } from "./landmarks";
+import {
+  LABEL_PROPERTY,
+  MAJOR_PEAK_MIN_M,
+  MINOR_PEAK_MIN_ZOOM,
+  PEAK_MIN_ZOOM,
+  TRAILHEAD_MIN_ZOOM,
+} from "./landmarks";
 
 export const PEAKS_LAYER = "peaks-symbol";
+/** Peaks under 4,000 ft, from MINOR_PEAK_MIN_ZOOM (landmarks.ts). */
+export const MINOR_PEAKS_LAYER = "peaks-symbol-minor";
 export const TRAILHEADS_LAYER = "trailheads-symbol";
 
 const PEAK_ICON = "landmark-peak";
@@ -106,17 +114,29 @@ export function addLandmarkLayers(map: maplibregl.Map, font: string[]): void {
     layout: { ...textLayout, "icon-image": TRAILHEAD_ICON, "icon-allow-overlap": true },
     paint: textPaint,
   });
+  const elevation: maplibregl.ExpressionSpecification = ["coalesce", ["get", "elevation_m"], 0];
+  const peakLayout = {
+    ...textLayout,
+    "icon-image": PEAK_ICON,
+    // Lower keys are placed first: the highest summit keeps its label.
+    "symbol-sort-key": ["-", 0, elevation] as maplibregl.ExpressionSpecification,
+  };
+  map.addLayer({
+    id: MINOR_PEAKS_LAYER,
+    type: "symbol",
+    source: "peaks",
+    minzoom: MINOR_PEAK_MIN_ZOOM,
+    filter: ["<", elevation, MAJOR_PEAK_MIN_M],
+    layout: peakLayout,
+    paint: textPaint,
+  });
   map.addLayer({
     id: PEAKS_LAYER,
     type: "symbol",
     source: "peaks",
     minzoom: PEAK_MIN_ZOOM,
-    layout: {
-      ...textLayout,
-      "icon-image": PEAK_ICON,
-      // Lower keys are placed first: the highest summit keeps its label.
-      "symbol-sort-key": ["-", 0, ["coalesce", ["get", "elevation_m"], 0]],
-    },
+    filter: [">=", elevation, MAJOR_PEAK_MIN_M],
+    layout: peakLayout,
     paint: textPaint,
   });
 }
@@ -124,7 +144,7 @@ export function addLandmarkLayers(map: maplibregl.Map, font: string[]): void {
 /** Retint the labels for the basemap underneath (TM05-65's Map / Satellite). */
 export function setLandmarkBasemap(map: maplibregl.Map, basemap: Basemap): void {
   const colour = landmarkColors(basemap);
-  for (const id of [PEAKS_LAYER, TRAILHEADS_LAYER]) {
+  for (const id of [PEAKS_LAYER, MINOR_PEAKS_LAYER, TRAILHEADS_LAYER]) {
     if (!map.getLayer(id)) continue;
     map.setPaintProperty(id, "text-color", colour.label);
     map.setPaintProperty(id, "text-halo-color", colour.halo);

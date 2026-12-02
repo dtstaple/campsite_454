@@ -19,6 +19,7 @@ import { prefersReducedMotion } from "../trails/terrain3d";
 import { token } from "../theme";
 import { accuracyCircle } from "./live";
 import { forgetDenial } from "./locate";
+import { ControlIcon } from "./icons";
 import "./location.css";
 
 export interface LivePosition {
@@ -175,7 +176,7 @@ export default function LiveLocation({ map, onPosition, tracked = null, children
           setFollow((value) => (on ? false : value));
         }}
       >
-        <span aria-hidden="true">◎</span>
+        <ControlIcon icon="locate" />
         <span className="live-label">{on ? (position ? `±${Math.round(position.accuracyM)} m` : "Locating…") : "Location"}</span>
       </button>
       <button
@@ -188,7 +189,7 @@ export default function LiveLocation({ map, onPosition, tracked = null, children
           setFollow((value) => !value);
         }}
       >
-        <span aria-hidden="true">➤</span>
+        <ControlIcon icon="follow" />
         <span className="live-label">Follow me</span>
       </button>
       {children}

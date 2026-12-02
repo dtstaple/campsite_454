@@ -63,3 +63,12 @@ export function setZoneVisible(map: ToggleTarget, zone: ZoneOverlay, on: boolean
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
   }
 }
+
+/**
+ * How much to dim each analysis overlay (slope shading and the zones) when `active` of them
+ * are on together: 1 for one or none, then `stacked` (theme.css --terrain-stacked-opacity).
+ * Two translucent fills over the same ground otherwise add up to an opaque wash.
+ */
+export function stackedOverlayFactor(active: number, stacked: number): number {
+  return active > 1 ? stacked : 1;
+}

@@ -20,7 +20,6 @@ import {
   unknownNote,
   type TrailFilters,
 } from "./filters";
-import { FOLDED_AT_START } from "../layout/breakpoints";
 import { emptySearchMessage, routeHitMeta } from "./format";
 
 const VIEW_DEBOUNCE_MS = 400;
@@ -40,11 +39,9 @@ interface Props {
 
 export default function TrailSearch({ map, onPick }: Props) {
   const [query, setQuery] = useState("");
-  // TM05-103, TM05-130: on a phone, or a phone on its side, the list starts folded so the
-  // map shows; typing opens it.
-  const [open, setOpen] = useState(
-    () => typeof window === "undefined" || !window.matchMedia(FOLDED_AT_START.searchResults).matches,
-  );
+  // The list starts folded on every screen, so the map shows (TM05-103 did this for phones;
+  // the map redesign for all). Focusing the field, typing or "Trails" opens it.
+  const [open, setOpen] = useState(false);
   const [list, setList] = useState<ListState>({ status: "idle" });
   // TM05-85: filters narrow the list; it refreshes as they change, no page reload.
   const [filters, setFilters] = useState<TrailFilters>(NO_FILTERS);
@@ -122,6 +119,7 @@ export default function TrailSearch({ map, onPick }: Props) {
           enterKeyHint="search"
           autoComplete="off"
           value={query}
+          onFocus={() => setOpen(true)}
           onChange={(event) => {
             setQuery(event.target.value);
             setOpen(true);

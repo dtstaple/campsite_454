@@ -16,6 +16,37 @@ export interface ForecastDay {
   gust_max_kmh: number | null;
 }
 
+/** Conditions now, at the forecast's grid cell (weather analysis version 2). */
+export interface CurrentWeather {
+  /** The forecast's local wall-clock time, "2026-11-18T15:45". */
+  time: string;
+  temperature_c: number | null;
+  apparent_temperature_c: number | null;
+  precipitation_mm: number | null;
+  wind_kmh: number | null;
+  /** The bearing the wind blows from, in degrees. */
+  wind_direction_deg: number | null;
+  gust_kmh: number | null;
+  /** WMO weather code. */
+  weather_code: number | null;
+  is_day: boolean;
+}
+
+/** One hour of the forecast, from the current hour on. */
+export interface HourlyWeather {
+  /** Local wall-clock hour, "2026-11-18T16:00". */
+  time: string;
+  temperature_c: number | null;
+  apparent_temperature_c: number | null;
+  precipitation_probability_pct: number | null;
+  precipitation_mm: number | null;
+  weather_code: number | null;
+  wind_kmh: number | null;
+  wind_direction_deg: number | null;
+  gust_kmh: number | null;
+  is_day: boolean;
+}
+
 export interface WeatherAlert {
   id: string;
   event: string;
@@ -50,7 +81,16 @@ interface Failed {
   message: string;
 }
 
-export type ForecastSection = Source & ((Fetched & { timezone: string | null; days: ForecastDay[] }) | Failed);
+export type ForecastSection = Source &
+  (
+    | (Fetched & {
+        timezone: string | null;
+        current: CurrentWeather;
+        hourly: HourlyWeather[];
+        days: ForecastDay[];
+      })
+    | Failed
+  );
 export type AlertsSection = Source & ((Fetched & { items: WeatherAlert[] }) | Failed);
 
 export interface Conditions {

@@ -90,6 +90,14 @@ TILE_LAYERS: dict[str, TileLayer] = {
         # Everything the popup and the trail panel read, at every zoom: a trail is
         # clickable wherever it is drawn. The attributes are short.
         attributes=((0, ("source_id", "name", "trail_type", "length_m")),),
+        # The map's zoom hierarchy (frontend map/cartography.ts), from OSM's own tags:
+        # below zoom 11 only named hiking trails (named, and not a track); below 12 the
+        # unnamed tracks and footways (logging roads, sidewalks, spurs) are left out too.
+        # At a regional zoom those are thousands of hairlines that bury the network.
+        thin=(
+            (11, "name <> '' AND trail_type <> 'track'"),
+            (12, "NOT (name = '' AND trail_type IN ('track', 'footway'))"),
+        ),
     ),
     "water": TileLayer(
         name="water",
