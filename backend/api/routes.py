@@ -11,9 +11,10 @@ examples: docs/api.md.
 """
 
 import json
+import logging
 
 from django.contrib.gis.db.models.functions import AsGeoJSON
-from django.db import connection
+from django.db import connection, transaction
 from django.db.models import Value
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
@@ -27,7 +28,7 @@ from accounts.weights import config_for
 from analysis.analyses.elevation import RouteProfile, stitch
 from analysis.base import AnalysisError
 from api.bbox import InvalidBbox, parse_bbox
-from api.campsite_detail import access_payload, facts_of, stored_score
+from api.campsite_detail import NOT_AVAILABLE, access_payload, facts_of, stored_score
 from api.gpx import CONTENT_TYPE, Waypoint, build_gpx, campsite_waypoints, track_points
 from api.gpx import filename as gpx_filename
 from api.layers import COORDINATE_PRECISION, SimplifyPreserveTopology, envelope
@@ -51,6 +52,85 @@ MAX_ROUTE_LIMIT = 1000
 DEFAULT_WITHIN_M = 500
 MAX_WITHIN_M = 5000
 MAX_CAMPSITES = 100
+
+logger = logging.getLogger(__name__)
+
+#: What a derived part of the detail is when it could not be produced: its usual shape,
+#: empty, so the panel renders it the way it renders "not computed yet".
+TERRAIN_ALONG_UNAVAILABLE = {
+    "status": "unavailable",
+    "reason": "Terrain along this trail could not be worked out.",
+    "stretches": [],
+    "totals": [],
+    "note": terrain_payload.NOTE,
+}
+CAMPSITE_DERIVED_UNAVAILABLE = {
+    "score": None,
+    "score_status": NOT_AVAILABLE,
+    "score_breakdown": None,
+    "legality": None,
+    "terrain": None,
+    "access": None,
+}
+
+
+class Unavailable:
+    """The derived parts of one detail response that failed (TM05-198).
+
+    The route, its line and its campsites are the detail; the profile, connections,
+    terrain along it and each campsite's score, legality, terrain and access are derived
+    from separately built data (route profiles, `make terrain`, enrichment,
+    compute_access). A failure in a derived part is logged with its traceback and named
+    in the response's `unavailable` list, and the part is served empty in its usual
+    shape, so one bad row or missing table never takes the whole trail panel down."""
+
+    def __init__(self, route: TrailRoute):
+        self.label = f"route {route.osm_id or route.source_id}"
+        self.entries: list[dict] = []
+        self._failed_sites: list[str] = []
+
+    def guard(self, section: str, fallback, func, *args):
+        """func(*args), or `fallback` when it raises. A savepoint keeps a failed query
+        from aborting the rest of the request's transaction."""
+        try:
+            with transaction.atomic():
+                return func(*args)
+        except Exception as error:
+            logger.exception("%s %s: unavailable", self.label, section)
+            self.entries.append({"section": section, "reason": _reason(section, error)})
+            return fallback
+
+    def campsite(self, site: Campsite, func, *args) -> dict:
+        """One campsite's derived fields, or all of them unavailable together."""
+        try:
+            with transaction.atomic():
+                return func(*args)
+        except Exception:
+            logger.exception("%s campsite %s: derived fields unavailable", self.label, site)
+            self._failed_sites.append(site.source_id)
+            return dict(CAMPSITE_DERIVED_UNAVAILABLE)
+
+    def as_list(self) -> list[dict]:
+        entries = list(self.entries)
+        if self._failed_sites:
+            entries.append(
+                {
+                    "section": "campsites",
+                    "reason": (
+                        f"Scores, legality, terrain and access could not be read for "
+                        f"{len(self._failed_sites)} campsite(s)."
+                    ),
+                    "campsites": self._failed_sites,
+                }
+            )
+        return entries
+
+
+def _reason(section: str, error: Exception) -> str:
+    """A reason for the response: what failed, never the exception's text (which can
+    carry SQL or file paths). The traceback is in the log."""
+    what = section.replace("_", " ").capitalize()
+    return f"{what} could not be worked out ({type(error).__name__})."
 
 
 @api_view(["GET"])
@@ -173,6 +253,21 @@ def route_detail_view(request, osm_id: int):
     return Response(detail)
 
 
+def remember_facts(route: TrailRoute, detail: dict) -> None:
+    """Refresh the route's stored filter facts (TM05-85) from the profile just served, so a
+    trail someone has opened is filterable by gain and difficulty from then on. A write
+    that fails is logged and the detail is still served: it is a cache, not the answer."""
+    profile = detail["profile"]
+    if profile["status"] != "ok":
+        return
+    value = {"stats": profile["stats"], "elevation_m": profile["elevation_m"]}
+    try:
+        with transaction.atomic():
+            save_route_facts(route, value)
+    except Exception:
+        logger.exception("route %s: could not store its route facts", route.osm_id)
+
+
 @api_view(["GET"])
 @authentication_classes([OptionalTokenAuthentication])
 @permission_classes([AllowAny])
@@ -216,16 +311,6 @@ def trail_for_way(source_id: str) -> tuple[Trail, TrailRoute, bool]:
     return way, assembled_route(way), True
 
 
-def remember_facts(route: TrailRoute, detail: dict) -> None:
-    """Refresh the route's stored filter facts (TM05-85) from the profile just served, so a
-    trail someone has opened is filterable by gain and difficulty from then on."""
-    profile = detail["profile"]
-    if profile["status"] != "ok":
-        return
-    value = {"stats": profile["stats"], "elevation_m": profile["elevation_m"]}
-    save_route_facts(route, value)
-
-
 def route_detail(route: TrailRoute, within: int, scoring: ScoringConfig | None = None) -> dict:
     """The route detail payload, for a stored route or an assembled one (TM05-97).
     `scoring` is the signed-in user's weights for the campsite scores (TM05-46)."""
@@ -241,15 +326,13 @@ def route_detail(route: TrailRoute, within: int, scoring: ScoringConfig | None =
     located = located[:MAX_CAMPSITES]
     sites = Campsite.objects.select_related("facts", "terrain").in_bulk([row[0] for row in located])
 
+    unavailable = Unavailable(route)
     config = scoring or load_scoring_config()
     along_settings = route_config()["along"]
     campsites = []
     for site_id, from_route, along, from_line in located:
         site = sites[site_id]
         facts = facts_of(site)
-        # TM05-72: scored exactly as the detail panel and the map's markers score it, from
-        # stored values only, so an unenriched site is pending here too, not a live score.
-        score_status, result = stored_score(site, facts, config)
         campsites.append(
             {
                 "id": site.source_id,
@@ -264,20 +347,16 @@ def route_detail(route: TrailRoute, within: int, scoring: ScoringConfig | None =
                 "distance_along_m": round(along, 1),
                 "distance_from_route_m": round(from_route, 1),
                 **position_along(along, line_m.length, from_line, along_settings),
-                "score": result["score"] if result else None,
-                "score_status": score_status,
-                "score_breakdown": result,
-                "legality": legality_verdict(
-                    site, facts, result["legal_status"] if result else None
-                ),
-                # TM05-142: badges for the row (water view, sheltered, pooling risk).
-                "terrain": terrain_payload.badges(site),
-                # TM05-171: access from the nearest trailhead, for the Easy access filter.
-                "access": access_payload(facts),
+                **unavailable.campsite(site, _campsite_derived, site, facts, config),
             }
         )
 
-    profile = _profile_payload(route)
+    profile = unavailable.guard(
+        "profile",
+        {"status": "unavailable", "reason": "The elevation profile could not be worked out."},
+        _profile_payload,
+        route,
+    )
     profiled = profile["status"] == "ok"
     return {
         "osm_id": route.osm_id,
@@ -307,15 +386,38 @@ def route_detail(route: TrailRoute, within: int, scoring: ScoringConfig | None =
         ),
         "route_type": route_type(route, line_m, profile["elevation_m"] if profiled else None),
         # TM05-101: the named trails this one meets at a junction node, by mile.
-        "connections": connections(route, line_m),
+        "connections": unavailable.guard("connections", [], connections, route, line_m),
         # TM05-152: exposed and wet stretches, by distance along `line`, with totals.
-        "terrain_along": route_terrain(line_m),
+        "terrain_along": unavailable.guard(
+            "terrain_along", dict(TERRAIN_ALONG_UNAVAILABLE), route_terrain, line_m
+        ),
         "campsites": {
             "within_m": within,
             "count": len(campsites),
             "truncated": truncated,
             "items": campsites,
         },
+        # TM05-198: the derived parts that failed for this trail; [] when all were served.
+        "unavailable": unavailable.as_list(),
+    }
+
+
+def _campsite_derived(site: Campsite, facts, config: ScoringConfig) -> dict:
+    """One campsite's derived fields in a route's list: score, legality, terrain, access.
+    Missing rows are already answers here (pending, null); Unavailable.campsite() covers
+    a failure to read them."""
+    # TM05-72: scored exactly as the detail panel and the map's markers score it, from
+    # stored values only, so an unenriched site is pending here too, not a live score.
+    score_status, result = stored_score(site, facts, config)
+    return {
+        "score": result["score"] if result else None,
+        "score_status": score_status,
+        "score_breakdown": result,
+        "legality": legality_verdict(site, facts, result["legal_status"] if result else None),
+        # TM05-142: badges for the row (water view, sheltered, pooling risk).
+        "terrain": terrain_payload.badges(site),
+        # TM05-171: access from the nearest trailhead, for the Easy access filter.
+        "access": access_payload(facts),
     }
 
 

@@ -15,13 +15,16 @@ twice counts it twice, at the right miles, rather than at its first pass only.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 
 from django.contrib.gis.geos import LineString
-from django.db import connection
+from django.db import InternalError, connection, transaction
 
 from terrain.models import TerrainZone
 from terrain.payload import NOTE
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -56,7 +59,7 @@ JOIN_GAP_M = 1.0
 # Each segment of the line, with the distance along the line at which it starts, crossed
 # with the zones it touches. `&&` uses terrainzone_geom_m_gist. A piece's two ends are
 # located on its own segment, which is a straight line, so the result is exact.
-STRETCHES_SQL = """
+_SEGMENTS = """
 WITH line AS (SELECT %s::geometry AS g),
 segs AS (
     SELECT d.path[1] AS i, d.geom AS seg, ST_Length(d.geom) AS seg_m
@@ -69,19 +72,53 @@ placed AS (
     FROM segs
     WHERE seg_m > 0
 ),
-pieces AS (
-    SELECT z.layer, z.zone_class, p.seg, p.seg_m, p.start_m,
-           (ST_Dump(ST_Intersection(p.seg, z.geom_m))).geom AS piece
-    FROM placed p
-    JOIN terrain_terrainzone z ON z.geom_m && p.seg AND ST_Intersects(z.geom_m, p.seg)
-    WHERE z.tile = '' AND z.layer = ANY(%s)
-)
+"""
+_LOCATE = """
 SELECT layer, zone_class,
        start_m + ST_LineLocatePoint(seg, ST_StartPoint(piece)) * seg_m,
        start_m + ST_LineLocatePoint(seg, ST_EndPoint(piece)) * seg_m
 FROM pieces
 WHERE ST_GeometryType(piece) = 'ST_LineString'
 """
+STRETCHES_SQL = (
+    _SEGMENTS
+    + """
+pieces AS (
+    SELECT z.layer, z.zone_class, p.seg, p.seg_m, p.start_m,
+           (ST_Dump(ST_Intersection(p.seg, z.geom_m))).geom AS piece
+    FROM placed p
+    JOIN terrain_terrainzone z ON z.geom_m && p.seg AND ST_Intersects(z.geom_m, p.seg)
+    WHERE z.tile = '' AND z.layer = ANY(%s)
+)"""
+    + _LOCATE
+)
+
+# The same, with each zone the line comes near made valid first, once per request
+# (TM05-198). merge_zones() makes a zone valid in EPSG:5070 but stores it in 4326, and
+# geom_m is generated back in 5070, so the round trip can leave a ring crossing itself:
+# 100 of the merged Adirondacks zones. Intersecting one raises a GEOS TopologyException,
+# which 500'd the Northville-Placid Trail. Validity checks slow every route's query, even
+# one that meets no zone, so this runs only for a line STRETCHES_SQL failed on.
+STRETCHES_VALID_SQL = (
+    _SEGMENTS
+    + """
+near AS MATERIALIZED (
+    SELECT DISTINCT z.id
+    FROM placed p JOIN terrain_terrainzone z ON z.geom_m && p.seg
+    WHERE z.tile = '' AND z.layer = ANY(%s)
+),
+zones AS MATERIALIZED (
+    SELECT z.layer, z.zone_class,
+           CASE WHEN ST_IsValid(z.geom_m) THEN z.geom_m ELSE ST_MakeValid(z.geom_m) END AS geom
+    FROM terrain_terrainzone z JOIN near USING (id)
+),
+pieces AS (
+    SELECT z.layer, z.zone_class, p.seg, p.seg_m, p.start_m,
+           (ST_Dump(ST_Intersection(p.seg, z.geom))).geom AS piece
+    FROM placed p JOIN zones z ON z.geom && p.seg AND ST_Intersects(z.geom, p.seg)
+)"""
+    + _LOCATE
+)
 
 
 def merge(intervals: list[tuple[float, float]], gap_m: float = JOIN_GAP_M) -> list[list[float]]:
@@ -146,7 +183,22 @@ def route_terrain(line_m: LineString) -> dict:
             "totals": [],
             "note": NOTE,
         }
-    with connection.cursor() as cursor:
-        cursor.execute(STRETCHES_SQL, [line_m.ewkt, layers])
-        pieces = cursor.fetchall()
+    pieces = _pieces(line_m, layers)
     return {"status": "ok", "reason": None, **summarise(pieces, line_m.length), "note": NOTE}
+
+
+def _pieces(line_m: LineString, layers: list[str]) -> list[tuple]:
+    """(layer, class, from_m, to_m) for each piece of a zone the line crosses. A query
+    that hits an invalid zone is retried with the zones made valid (STRETCHES_VALID_SQL);
+    the savepoint keeps the failed statement from aborting the caller's transaction."""
+    try:
+        with transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute(STRETCHES_SQL, [line_m.ewkt, layers])
+            return cursor.fetchall()
+    except InternalError as error:
+        if "TopologyException" not in str(error):
+            raise
+        logger.warning("terrain along: an invalid zone on this line, retrying made valid")
+    with connection.cursor() as cursor:
+        cursor.execute(STRETCHES_VALID_SQL, [line_m.ewkt, layers])
+        return cursor.fetchall()
