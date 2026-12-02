@@ -34,4 +34,5 @@ one setup guide.
 | [docs/architecture.md](docs/architecture.md) | Architecture and the pipeline design |
 | [docs/pipeline.md](docs/pipeline.md) | Ingest sources and regions |
 | [docs/scoring.md](docs/scoring.md) | The scoring model |
+| [docs/map.md](docs/map.md) | The map: regions and areas, the zoom hierarchy, the weather strip |
 | [docs/api.md](docs/api.md) | API endpoints |

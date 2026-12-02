@@ -35,10 +35,10 @@ test("the media queries agree with the numbers they are built from", () => {
   assert.ok(BREAKPOINTS.phoneMaxPx < BREAKPOINTS.tabletMaxPx);
 });
 
-test("big overlays start folded on small screens, never on a desktop", () => {
-  // Layer list: phone and tablet. Search results: phone, or any phone on its side.
+test("the layer list starts folded on small screens, never on a desktop", () => {
+  // Phone and tablet. Trail search results start folded on every screen (map redesign).
   assert.equal(FOLDED_AT_START.layers, MEDIA.belowDesktop);
-  assert.equal(FOLDED_AT_START.searchResults, "(max-width: 640px), (max-height: 500px)");
+  assert.deepEqual(Object.keys(FOLDED_AT_START), ["layers"]);
 });
 
 test("every @media width, height or pointer query in a stylesheet is a shared one", () => {

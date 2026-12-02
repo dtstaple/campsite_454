@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 from django.contrib.gis.geos import LineString, Point
 
-from analysis.analyses.weather import WeatherForecast, parse_forecast
+from analysis.analyses.weather import HOURLY_KEPT, WeatherForecast, parse_forecast
 from analysis.base import (
     Analysis,
     AnalysisError,
@@ -206,6 +206,49 @@ class TestWeatherParsing:
             "wind_max_kmh",
             "gust_max_kmh",
         }
+
+    def test_current_carries_feels_like_wind_direction_and_daylight(self):
+        current = parse_forecast(FORECAST)["current"]
+        assert current["apparent_temperature_c"] == FORECAST["current"]["apparent_temperature"]
+        assert current["wind_direction_deg"] == FORECAST["current"]["wind_direction_10m"]
+        assert current["is_day"] is True
+
+    def test_hourly_starts_at_the_current_hour_and_keeps_a_day(self):
+        hourly = parse_forecast(FORECAST)["hourly"]
+        # current.time is 16:15, so the first row is the 16:00 hour, then 23 more.
+        assert len(hourly) == HOURLY_KEPT
+        assert hourly[0]["time"] == "2026-10-02T16:00"
+        assert hourly[-1]["time"] == "2026-10-03T15:00"
+        index = FORECAST["hourly"]["time"].index("2026-10-02T16:00")
+        assert hourly[0]["temperature_c"] == FORECAST["hourly"]["temperature_2m"][index]
+        assert set(hourly[0]) == {
+            "time",
+            "temperature_c",
+            "apparent_temperature_c",
+            "precipitation_probability_pct",
+            "precipitation_mm",
+            "weather_code",
+            "wind_kmh",
+            "wind_direction_deg",
+            "gust_kmh",
+            "is_day",
+        }
+
+    def test_hourly_near_the_end_of_the_forecast_is_shorter_not_an_error(self):
+        late = copy.deepcopy(FORECAST)
+        late["current"]["time"] = "2026-10-04T20:15"
+        assert [row["time"] for row in parse_forecast(late)["hourly"]] == [
+            "2026-10-04T20:00",
+            "2026-10-04T21:00",
+            "2026-10-04T22:00",
+            "2026-10-04T23:00",
+        ]
+
+    def test_missing_hourly_is_an_error_not_a_cache_entry(self):
+        broken = copy.deepcopy(FORECAST)
+        del broken["hourly"]["apparent_temperature"]
+        with pytest.raises(AnalysisError):
+            parse_forecast(broken)
 
     def test_unexpected_shape_is_an_error_not_a_cache_entry(self):
         broken = copy.deepcopy(FORECAST)

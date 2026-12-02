@@ -38,3 +38,29 @@ body {
 :root {
   color-scheme: dark;
 }
+
+/* Text only a screen reader announces: a label the layout already shows visually. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The browser's own surfaces, in the palette: selection, the caret, and thin scrollbars on
+ * the panels that scroll over the map. */
+::selection {
+  background: var(--selection-bg);
+  color: var(--text-primary);
+}
+
+:root {
+  caret-color: var(--accent);
+  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-width: thin;
+}

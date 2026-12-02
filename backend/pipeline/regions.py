@@ -9,6 +9,7 @@ Results are cached per file path. Tests that need a different config pass an exp
 path, which caches separately and leaves the shipped config untouched.
 """
 
+from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
@@ -75,6 +76,41 @@ def get_region(name: str, path: Path | str | None = None) -> AreaOfInterest:
         raise UnknownRegionError(
             f"Unknown region '{name}'. Available: {', '.join(sorted(areas))}"
         ) from None
+
+
+@dataclass(frozen=True)
+class ExploreArea:
+    """A smaller place inside a region, for the map's region selector. Not an ingest
+    extent: its boundary is the PAD-US unit named `padus` (see regions.yml)."""
+
+    id: str
+    label: str
+    padus: str
+
+
+@cache
+def load_areas(path: Path | str | None = None) -> dict[str, tuple[ExploreArea, ...]]:
+    """Each region's `areas`, in config order, keyed by region name (empty when none)."""
+    config_path = Path(path) if path is not None else DEFAULT_CONFIG_PATH
+    load_regions(path)  # The same file, so the same errors for a missing or broken one.
+    raw = yaml.safe_load(config_path.read_text())["regions"]
+    areas: dict[str, tuple[ExploreArea, ...]] = {}
+    for name, body in raw.items():
+        entries = body.get("areas") or []
+        if not isinstance(entries, list):
+            raise RegionConfigError(f"{config_path}: region '{name}' areas must be a list")
+        parsed = []
+        for entry in entries:
+            if not isinstance(entry, dict) or not {"id", "label", "padus"} <= set(entry):
+                raise RegionConfigError(
+                    f"{config_path}: every area in '{name}' needs id, label and padus"
+                )
+            parsed.append(ExploreArea(str(entry["id"]), str(entry["label"]), str(entry["padus"])))
+        ids = [area.id for area in parsed]
+        if len(ids) != len(set(ids)):
+            raise RegionConfigError(f"{config_path}: region '{name}' repeats an area id")
+        areas[name] = tuple(parsed)
+    return areas
 
 
 def list_regions(path: Path | str | None = None) -> list[str]:

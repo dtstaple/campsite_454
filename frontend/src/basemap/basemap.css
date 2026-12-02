@@ -1,9 +1,12 @@
-/* Basemap toggle (TM05-65): bottom left, clear of the layer panel and the attribution. */
+/* Basemap toggle (TM05-65) and 3D: the view controls, top right, under the place bar. The
+ * map's controls split by what they act on: the view here and zoom and compass at the
+ * bottom right; you (location, follow, track) at the bottom left. On a phone this rides
+ * above the sheet at the bottom left instead (phone.css). */
 
 .basemap-toggle {
   position: absolute;
-  left: var(--space-md);
-  bottom: calc(var(--space-xl) * 1.5);
+  top: var(--space-md);
+  right: calc(var(--space-md) + env(safe-area-inset-right));
   z-index: 1;
   display: flex;
   gap: 2px;
@@ -28,6 +31,7 @@
 }
 
 .basemap-button {
+  min-height: calc(var(--map-control-size) - 6px);
   padding: var(--space-xs) var(--space-md);
   background: none;
   border: 1px solid transparent;
@@ -53,4 +57,9 @@
 .basemap-button[aria-pressed="true"] {
   background: var(--bg-raised);
   color: var(--accent);
+}
+
+/* A docked trail or campsite panel takes the right edge; the view controls step left of it. */
+.app:has(.trail-panel) .basemap-toggle {
+  right: calc(360px + 2 * var(--space-md));
 }

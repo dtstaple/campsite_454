@@ -1,21 +1,32 @@
 /**
- * Floating layer panel for the map, driven by the active activity mode.
+ * The map's layer panel, at the top of the left rail under the search.
  *
- * Replaces the old fixed sidebar. Layers are listed in the mode's emphasis order with
- * the primary one emphasised; counts and zoom hints are kept but set quietly, because
+ * Grouped by what a layer is for, so the everyday ones are a glance away and the analysis
+ * ones are there when wanted:
+ *
+ *   Explore           trails, trailheads, peaks, campsites
+ *   Geography         water, public land
+ *   Map               terrain shading, contours
+ *   Terrain analysis  slope angle, pooling risk, exposure, and how to ask for a viewshed
+ *                     (folded until opened, or while one of them is on)
+ *
+ * The head row holds the fold and the activity presets (Hiking, Camping), which reset
+ * the toggles to the mode's defaults. Folded, it still says how many layers are on. The
+ * mode's primary layer is set a little heavier; counts and zoom hints stay quiet, because
  * they are diagnostics rather than the thing the user came to read.
  */
 
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import {
   layerMinZoom,
   layerVisibleAtZoom,
   type LayerName,
   type Metadata,
 } from "../api";
-import { orderedLayers } from "../map/layers";
-import { primaryLayer, type ActivityMode } from "../modes/modes";
-import { REGIONS, type Region } from "../regions";
+import { LAYERS, type LayerEntry } from "../map/layers";
+import { primaryLayer, type ActivityMode, type ModeId } from "../modes/modes";
+import ModeSwitcher from "../modes/ModeSwitcher";
+import { Chevron } from "../conditions/WeatherIcon";
 import { CONTOUR_MIN_ZOOM } from "../map/contourConfig";
 import { BANDS } from "../slope/slope";
 import { SLOPE_MIN_ZOOM, slopeSupported } from "../slope/slopeLayer";
@@ -31,7 +42,7 @@ interface Props {
   zoom: number;
   loading: boolean;
   fromCache: boolean;
-  currentRegionId: string | undefined;
+  onMode: (id: ModeId) => void;
   onToggle: (layer: LayerName, on: boolean) => void;
   terrain: boolean;
   onTerrain: (on: boolean) => void;
@@ -46,7 +57,27 @@ interface Props {
   /** TM05-142: the terrain zone overlays. */
   zones: Record<ZoneOverlay, boolean>;
   onZone: (zone: ZoneOverlay, on: boolean) => void;
-  onRegion: (region: Region) => void;
+}
+
+/** Which layers each everyday group lists, in reading order. */
+const GROUPS: readonly { title: string; layers: readonly LayerName[] }[] = [
+  { title: "Explore", layers: ["trails", "trailheads", "peaks", "campsites"] },
+  { title: "Geography", layers: ["water", "public-land"] },
+];
+
+function layerEntry(name: LayerName): LayerEntry {
+  return LAYERS.find((layer) => layer.name === name)!;
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="layer-group" role="group" aria-label={title}>
+      <div className="layer-group-title" aria-hidden="true">
+        {title}
+      </div>
+      {children}
+    </div>
+  );
 }
 
 /** TM05-142: what a terrain zone means, and the bare-earth caveat. */
@@ -125,7 +156,7 @@ export default function LayerPanel({
   zoom,
   loading,
   fromCache,
-  currentRegionId,
+  onMode,
   onToggle,
   terrain,
   onTerrain,
@@ -137,150 +168,143 @@ export default function LayerPanel({
   onSlopeOpacity,
   zones,
   onZone,
-  onRegion,
 }: Props) {
   // TM05-103, TM05-130: below desktop width the layer list starts folded, so the map shows.
   const [open, setOpen] = useState(
     () => typeof window === "undefined" || !window.matchMedia(FOLDED_AT_START.layers).matches,
   );
+  const analysisOn = (slope ? 1 : 0) + ZONES.filter((zone) => zones[zone.id]).length;
+  // The analysis group opens by itself while one of its layers is on, so an active
+  // overlay is never hidden behind a fold.
+  const [analysisOpen, setAnalysisOpen] = useState(false);
+  const showAnalysis = analysisOpen || analysisOn > 0;
   const primary = primaryLayer(mode);
+  const onCount =
+    LAYERS.filter((layer) => enabled[layer.name]).length + (terrain ? 1 : 0) + (contours ? 1 : 0) + analysisOn;
+
+  const layerRow = (name: LayerName) => {
+    const layer = layerEntry(name);
+    const on = enabled[name];
+    const zoomedOut = !layerVisibleAtZoom(name, zoom);
+    const classes = ["row", on && !zoomedOut ? "" : "off", name === primary ? "is-primary" : ""]
+      .filter(Boolean)
+      .join(" ");
+    return (
+      <Fragment key={name}>
+        <label className={classes}>
+          <input type="checkbox" checked={on} onChange={(event) => onToggle(name, event.target.checked)} />
+          {/* Campsites are drawn in grade colours, so their swatch is the grades. */}
+          {name === "campsites" ? (
+            <span className="swatch swatch-score" />
+          ) : (
+            <span className="swatch" style={{ background: `var(--map-${name})` }} />
+          )}
+          {layer.label}
+          <span className="count">
+            {on && zoomedOut ? `zoom ${layerMinZoom(name)}+` : on ? countLabel(meta[name]) : ""}
+          </span>
+        </label>
+        {name === "campsites" && on && <ScoreLegend />}
+      </Fragment>
+    );
+  };
 
   return (
-    <section className="panel layer-panel" aria-label="Map layers">
-      <button
-        type="button"
-        className="panel-toggle"
-        aria-expanded={open}
-        onClick={() => setOpen((previous) => !previous)}
-      >
-        <span className="panel-title">Layers</span>
-        {loading && <span className="spinner" aria-label="Loading" />}
-        <span className="panel-chevron" aria-hidden="true">
-          {open ? "−" : "+"}
-        </span>
-      </button>
+    <section className={`panel layer-panel${open ? " is-open" : ""}`} aria-label="Map layers">
+      <div className="layer-panel-head">
+        <button
+          type="button"
+          className="panel-toggle"
+          aria-expanded={open}
+          onClick={() => setOpen((previous) => !previous)}
+        >
+          <span className="panel-title">Layers</span>
+          <span className="layer-count">{onCount} on</span>
+          {loading && <span className="spinner" aria-label="Loading" />}
+          <Chevron open={open} />
+        </button>
+        <ModeSwitcher active={mode.id} onChange={onMode} />
+      </div>
 
       {open && (
-        <>
-          {orderedLayers(mode).map((layer) => {
-            const on = enabled[layer.name];
-            const zoomedOut = !layerVisibleAtZoom(layer.name, zoom);
-            const classes = [
-              "row",
-              on && !zoomedOut ? "" : "off",
-              layer.name === primary ? "is-primary" : "",
-            ]
-              .filter(Boolean)
-              .join(" ");
-            return (
-              <Fragment key={layer.name}>
-                <label className={classes}>
-                  <input
-                    type="checkbox"
-                    checked={on}
-                    onChange={(event) => onToggle(layer.name, event.target.checked)}
-                  />
-                  {/* Campsites are drawn in grade colours, so their swatch is the grades. */}
-                  {layer.name === "campsites" ? (
-                    <span className="swatch swatch-score" />
-                  ) : (
-                    <span className="swatch" style={{ background: `var(--map-${layer.name})` }} />
-                  )}
-                  {layer.label}
-                  <span className="count">
-                    {on && zoomedOut
-                      ? `zoom ${layerMinZoom(layer.name)}+`
-                      : on
-                        ? countLabel(meta[layer.name])
-                        : ""}
-                  </span>
-                </label>
-                {layer.name === "campsites" && on && <ScoreLegend />}
-              </Fragment>
-            );
-          })}
-
-          {/* Not an API layer: shading the map draws by itself, so it has no count. */}
-          <label className={`row${terrain ? "" : " off"}`}>
-            <input
-              type="checkbox"
-              checked={terrain}
-              onChange={(event) => onTerrain(event.target.checked)}
-            />
-            <span className="swatch swatch-terrain" />
-            Terrain shading
-          </label>
-          <label className={`row${contours ? "" : " off"}`}>
-            <input
-              type="checkbox"
-              checked={contours}
-              onChange={(event) => onContours(event.target.checked)}
-            />
-            <span className="swatch swatch-contours" />
-            Contours
-            <span className="count">
-              {contours && zoom < CONTOUR_MIN_ZOOM ? `zoom ${CONTOUR_MIN_ZOOM}+` : contours ? "ft" : ""}
-            </span>
-          </label>
-          {slopeSupported() && (
-            <>
-              <label className={`row${slope ? "" : " off"}`}>
-                <input
-                  type="checkbox"
-                  checked={slope}
-                  onChange={(event) => onSlope(event.target.checked)}
-                />
-                <span className="swatch swatch-slope" />
-                Slope angle
-                <span className="count">
-                  {slope && zoom < SLOPE_MIN_ZOOM ? `zoom ${SLOPE_MIN_ZOOM}+` : ""}
-                </span>
-              </label>
-              {slope && <SlopeLegend opacity={slopeOpacity} onOpacity={onSlopeOpacity} />}
-            </>
-          )}
-          {ZONES.map((zone) => (
-            <Fragment key={zone.id}>
-              <label className={`row${zones[zone.id] ? "" : " off"}`}>
-                <input
-                  type="checkbox"
-                  checked={zones[zone.id]}
-                  onChange={(event) => onZone(zone.id, event.target.checked)}
-                />
-                <span className="swatch terrain-swatch" style={{ background: `var(${zone.token})` }} />
-                {zone.label}
-                <span className="count">
-                  {zones[zone.id] && zoom < zone.minzoom ? `zoom ${zone.minzoom}+` : ""}
-                </span>
-              </label>
-              {zones[zone.id] && <ZoneLegend zone={zone} />}
-            </Fragment>
+        <div className="layer-panel-body">
+          {GROUPS.map((group) => (
+            <Group key={group.title} title={group.title}>
+              {group.layers.map(layerRow)}
+            </Group>
           ))}
 
-          {/* Data sits in a few regions hundreds of miles apart, so free panning mostly
-              finds empty map. These jump straight to the places that have something. */}
-          <div className="panel-subtitle">Regions</div>
-          <div className="regions" role="group" aria-label="Jump to a region">
-            {REGIONS.map((region) => {
-              const isCurrent = region.id === currentRegionId;
-              return (
-                <button
-                  key={region.id}
-                  type="button"
-                  className={`region-button${isCurrent ? " is-current" : ""}`}
-                  aria-pressed={isCurrent}
-                  onClick={() => onRegion(region)}
-                >
-                  {region.label}
-                </button>
-              );
-            })}
+          <Group title="Map">
+            {/* Not API layers: shading and contours the map draws by itself. */}
+            <label className={`row${terrain ? "" : " off"}`}>
+              <input type="checkbox" checked={terrain} onChange={(event) => onTerrain(event.target.checked)} />
+              <span className="swatch swatch-terrain" />
+              Terrain shading
+            </label>
+            <label className={`row${contours ? "" : " off"}`}>
+              <input type="checkbox" checked={contours} onChange={(event) => onContours(event.target.checked)} />
+              <span className="swatch swatch-contours" />
+              Contours
+              <span className="count">
+                {contours && zoom < CONTOUR_MIN_ZOOM ? `zoom ${CONTOUR_MIN_ZOOM}+` : contours ? "ft" : ""}
+              </span>
+            </label>
+          </Group>
+
+          <div className="layer-group is-analysis">
+            <button
+              type="button"
+              className="layer-group-toggle"
+              aria-expanded={showAnalysis}
+              disabled={analysisOn > 0}
+              title={analysisOn > 0 ? "Turn the analysis layers off to fold this group" : undefined}
+              onClick={() => setAnalysisOpen((value) => !value)}
+            >
+              <span className="layer-group-title">Terrain analysis</span>
+              <span className="layer-count">{analysisOn > 0 ? `${analysisOn} on` : ""}</span>
+              <Chevron open={showAnalysis} />
+            </button>
+            {showAnalysis && (
+              <>
+                {slopeSupported() && (
+                  <>
+                    <label className={`row${slope ? "" : " off"}`}>
+                      <input type="checkbox" checked={slope} onChange={(event) => onSlope(event.target.checked)} />
+                      <span className="swatch swatch-slope" />
+                      Slope angle
+                      <span className="count">{slope && zoom < SLOPE_MIN_ZOOM ? `zoom ${SLOPE_MIN_ZOOM}+` : ""}</span>
+                    </label>
+                    {slope && <SlopeLegend opacity={slopeOpacity} onOpacity={onSlopeOpacity} />}
+                  </>
+                )}
+                {ZONES.map((zone) => (
+                  <Fragment key={zone.id}>
+                    <label className={`row${zones[zone.id] ? "" : " off"}`}>
+                      <input
+                        type="checkbox"
+                        checked={zones[zone.id]}
+                        onChange={(event) => onZone(zone.id, event.target.checked)}
+                      />
+                      <span className="swatch terrain-swatch" style={{ background: `var(${zone.token})` }} />
+                      {zone.label}
+                      <span className="count">{zones[zone.id] && zoom < zone.minzoom ? `zoom ${zone.minzoom}+` : ""}</span>
+                    </label>
+                    {zones[zone.id] && <ZoneLegend zone={zone} />}
+                  </Fragment>
+                ))}
+                {analysisOn > 1 && (
+                  <p className="layer-note">Overlays stack: turn one off if the ground gets hard to read.</p>
+                )}
+                <p className="layer-note">
+                  Viewshed: right-click the map, or press and hold on a touch screen, for “What can I see from
+                  here?”
+                </p>
+              </>
+            )}
           </div>
 
-          {fromCache && !loading && (
-            <div className="status cached">Cached · zoom {zoom.toFixed(1)}</div>
-          )}
-        </>
+          {fromCache && !loading && <div className="status cached">Cached · zoom {zoom.toFixed(1)}</div>}
+        </div>
       )}
     </section>
   );

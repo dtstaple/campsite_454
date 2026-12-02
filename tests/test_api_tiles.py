@@ -368,6 +368,32 @@ def test_intermittent_streams_wait_for_zoom_11(client):
     assert ids(11) == ["nhd/intermittent", "nhd/lake", "nhd/perennial", "nhd/unknown"]
 
 
+def test_trail_detail_grows_with_zoom(client):
+    """The map's zoom hierarchy: named hiking trails from z9, named tracks and unnamed
+    paths from z11, unnamed tracks and footways from z12 (frontend map/cartography.ts)."""
+
+    def trail(source_id, name, trail_type, offset):
+        coords = [(LON + offset, LAT), (LON + offset + 0.002, LAT + 0.001)]
+        make_trail(source_id, coords, name=name, trail_type=trail_type)
+
+    trail("way/named-path", "Van Hoevenberg Trail", "path", 0.0)
+    trail("way/named-track", "Calkins Brook Truck Trail", "track", 0.0005)
+    trail("way/path", "", "path", 0.001)
+    trail("way/track", "", "track", 0.0015)
+    trail("way/footway", "", "footway", 0.002)
+
+    def ids(z):
+        response = get_tile(client, "trails", z)
+        if response.status_code == 204:
+            return []
+        layer = decode_tile(response.content)["trails"]
+        return sorted(f["properties"]["source_id"] for f in layer["features"])
+
+    assert ids(10) == ["way/named-path"]
+    assert ids(11) == ["way/named-path", "way/named-track", "way/path"]
+    assert ids(12) == ["way/footway", "way/named-path", "way/named-track", "way/path", "way/track"]
+
+
 def test_low_zoom_tiles_are_simplified(client):
     """A wiggly line keeps its wiggles at full detail and loses them zoomed out."""
     wiggle = [(LON + i * 0.00002, LAT + (0.00005 if i % 2 else 0)) for i in range(200)]

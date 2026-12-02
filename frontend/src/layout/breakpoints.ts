@@ -35,11 +35,10 @@ export const MEDIA = {
 
 /**
  * Overlays that list a lot start folded where the map is small (matchMedia queries): the
- * layer list below desktop width, the search results on a phone or a phone on its side.
+ * layer list below desktop width. (Trail search results start folded on every screen.)
  */
 export const FOLDED_AT_START = {
   layers: MEDIA.belowDesktop,
-  searchResults: `${MEDIA.phone}, ${MEDIA.short}`,
 } as const;
 
 /** The layout a viewport `widthPx` wide gets. */

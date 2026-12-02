@@ -17,7 +17,9 @@ import type * as maplibregl from "maplibre-gl";
 import { CONTOUR_LINE_LAYER } from "../map/contours";
 import { SLOPE_LAYER } from "../slope/slopeLayer";
 import { IMAGERY_ONLY } from "../map/tileLayers";
-import { numericToken, token } from "../theme";
+import { mapScale, numericToken, token } from "../theme";
+import { trailWidth, waterLineWidth } from "../map/cartography";
+import { TRAILS_MINOR_LAYER } from "../map/layers";
 
 export const IMAGERY_SOURCE = "esri-world-imagery";
 export const IMAGERY_LAYER = "esri-world-imagery";
@@ -83,10 +85,11 @@ export function addImageryLayers(map: maplibregl.Map): void {
         paint: {
           "line-color": casing,
           "line-opacity": opacity,
-          "line-width": numericToken("--map-trails-width", 1.6) + extra,
+          "line-width": trailWidth(mapScale(), extra),
         },
       },
-      "trails-line",
+      // Under both trail layers, the dashed minor tier included.
+      map.getLayer(TRAILS_MINOR_LAYER) ? TRAILS_MINOR_LAYER : "trails-line",
     );
   }
   if (map.getLayer("water-line")) {
@@ -102,7 +105,7 @@ export function addImageryLayers(map: maplibregl.Map): void {
         paint: {
           "line-color": casing,
           "line-opacity": opacity,
-          "line-width": numericToken("--map-water-line-width", 1.2) + extra,
+          "line-width": waterLineWidth(mapScale(), extra),
         },
       },
       "water-line",

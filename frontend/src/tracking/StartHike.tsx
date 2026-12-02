@@ -6,6 +6,7 @@
 
 import { useState } from "react";
 import { SPEEDS, type SimSpeed } from "./simulate";
+import { ControlIcon } from "../location/icons";
 
 interface StartProps {
   /** A hike is already being recorded: there is one at a time. */
@@ -53,7 +54,7 @@ export function TrackButton({ busy, onStart, onSimulate }: StartProps) {
   return (
     <>
       <button type="button" className="live-button" title="Record a walk anywhere, no trail needed" onClick={onStart}>
-        <span aria-hidden="true">●</span>
+        <ControlIcon icon="track" />
         <span className="live-label">Track</span>
       </button>
       {onSimulate && (

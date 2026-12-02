@@ -429,15 +429,15 @@
 }
 
 /* --- trail search and the Discover list (TM05-74) ----------------------------------------
- * Top centre over the map, clear of the layer panel (left) and the trail panel (right). */
+ * The top of the left rail, over the layer panel: its results drop over the layers, and
+ * the centre of the map stays clear. On a phone it spans the top (phone.css). */
 
 .trail-search {
   position: absolute;
   top: var(--space-md);
-  left: 50%;
+  left: calc(var(--space-md) + env(safe-area-inset-left));
   z-index: 2;
-  width: min(var(--trail-search-width), calc(100% - 2 * var(--space-md)));
-  transform: translateX(-50%);
+  width: min(var(--map-rail-width), calc(100% - 2 * var(--space-md)));
   background: var(--bg-floating);
   backdrop-filter: blur(var(--blur-floating));
   border: 1px solid var(--border-subtle);
@@ -448,6 +448,7 @@
 .trail-search-bar {
   display: flex;
   gap: var(--space-xs);
+  min-height: var(--map-search-height);
   padding: var(--space-xs);
 }
 

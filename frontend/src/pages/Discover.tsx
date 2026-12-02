@@ -14,14 +14,7 @@ import * as maplibregl from "maplibre-gl";
 // No stylesheet imports here. maplibre-gl.css is imported in main.tsx and App.css in
 // App.tsx: the vendor sheet has to load before ours or `.maplibregl-map` overrides `.map`
 // and the container collapses, so the order is decided in one place only.
-import {
-  bboxCenter,
-  DEFAULT_REGION,
-  DEFAULT_ZOOM,
-  regionAt,
-  regionCamera,
-  type Region,
-} from "../regions";
+import { bboxCenter, DEFAULT_REGION, DEFAULT_ZOOM, regionCamera, type Region } from "../regions";
 import {
   addMapLayers,
   addMapSources,
@@ -38,11 +31,11 @@ import { sourceIdOf, withSourceIds } from "../map/featureIds";
 import { withLabels } from "../map/landmarks";
 import { setLandmarkBasemap } from "../map/landmarkLayers";
 import { isTiled } from "../map/tileLayers";
-import { setZoneVisible, ZONES, type ZoneOverlay } from "../terrain/zones";
-import { addTerrainOverlays } from "../terrain/zonesLayer";
+import { setZoneVisible, stackedOverlayFactor, ZONES, type ZoneOverlay } from "../terrain/zones";
+import { addTerrainOverlays, setZoneFillScale } from "../terrain/zonesLayer";
+import { numericToken } from "../theme";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useSession } from "../session";
-import ModeSwitcher from "../modes/ModeSwitcher";
 import LayerPanel from "../components/LayerPanel";
 import { requestFromState, type OpenRequest } from "../profile/openRequest";
 import SaveButton from "../components/SaveButton";
@@ -81,6 +74,9 @@ import {
   setSlopeOpacity as applySlopeOpacity,
   setSlopeVisible,
 } from "../slope/slopeLayer";
+import PlaceBar from "../explore/PlaceBar";
+import { useExplore } from "../explore/useExplore";
+import { initialCamera, rememberCamera } from "../explore/lastCamera";
 import {
   ApiError,
   fetchMapData,
@@ -100,8 +96,9 @@ const MAP_STYLE_URL =
   import.meta.env.VITE_MAP_STYLE_URL ??
   "https://tiles.stadiamaps.com/styles/alidade_smooth_dark.json";
 
-// Opens on the region with the most data -- see DEFAULT_REGION in regions.ts.
-const INITIAL_CENTER = bboxCenter(DEFAULT_REGION.bbox);
+// Opens where the map was last left in this browser, else on the region with the most
+// data (DEFAULT_REGION in regions.ts).
+const DEFAULT_CAMERA = { center: bboxCenter(DEFAULT_REGION.bbox), zoom: DEFAULT_ZOOM };
 const DEBOUNCE_MS = 400;
 
 export default function Discover() {
@@ -163,10 +160,7 @@ export default function Discover() {
   const slopeRef = useRef({ on: slope, opacity: slopeOpacity });
   useEffect(() => {
     slopeRef.current = { on: slope, opacity: slopeOpacity };
-    if (map.current && styleReady.current) {
-      setSlopeVisible(map.current, slope);
-      applySlopeOpacity(map.current, slopeOpacity);
-    }
+    if (map.current && styleReady.current) setSlopeVisible(map.current, slope);
   }, [slope, slopeOpacity]);
 
   // Terrain zones (TM05-142): pooling risk and exposure, off until asked for.
@@ -181,6 +175,16 @@ export default function Discover() {
       for (const zone of ZONES) setZoneVisible(map.current, zone.id, zones[zone.id]);
     }
   }, [zones]);
+  // Two or more analysis overlays on together are dimmed together, so they stay readable
+  // over each other and over the trails (stackedOverlayFactor in terrain/zones.ts).
+  const analysisOn = (slope ? 1 : 0) + ZONES.filter((zone) => zones[zone.id]).length;
+  useEffect(() => {
+    if (!mapInstance) return;
+    const factor = stackedOverlayFactor(analysisOn, numericToken("--terrain-stacked-opacity", 0.6));
+    applySlopeOpacity(mapInstance, slopeOpacity * factor);
+    setZoneFillScale(mapInstance, factor);
+  }, [mapInstance, analysisOn, slopeOpacity]);
+
   const toggleZone = useCallback(
     (zone: ZoneOverlay, on: boolean) => setZones((previous) => ({ ...previous, [zone]: on })),
     [],
@@ -208,9 +212,11 @@ export default function Discover() {
   const [error, setError] = useState<string | null>(null);
   const [meta, setMeta] = useState<Partial<Record<LayerName, Metadata>>>({});
 
-  const [zoom, setZoom] = useState(DEFAULT_ZOOM);
-  // Tracked only to say which region shortcut is current; the map owns the real camera.
-  const [center, setCenter] = useState<[number, number]>(INITIAL_CENTER);
+  // The camera the map opens on: read once, so a re-render never moves it.
+  const [opening] = useState(() => initialCamera(DEFAULT_CAMERA));
+  const [zoom, setZoom] = useState(opening.zoom);
+  // Tracked for "distance from map view" and the remembered camera; the map owns the real one.
+  const [center, setCenter] = useState<[number, number]>(opening.center);
   const [fromCache, setFromCache] = useState(false);
 
   // From the provider above the router, so signing out in the header reaches the Saved
@@ -406,15 +412,20 @@ export default function Discover() {
     if (current) current.flyTo(regionCamera(current, region));
   }, []);
 
-  const currentRegion = regionAt(center);
-  // TM05-102: the Discover page sorts "distance from map view" from here.
+  // TM05-102: the Discover page sorts "distance from map view" from here. The zoom is kept
+  // too, so coming back to the map (from Profile, Discover trails, or a reload) opens it
+  // where it was left.
   useEffect(() => {
     try {
       localStorage.setItem("campsite.lastView", JSON.stringify(center));
     } catch {
       /* not remembered; the Discover page uses the region centre */
     }
-  }, [center]);
+    rememberCamera({ center, zoom });
+  }, [center, zoom]);
+
+  // The region and area being explored, and the weather there (explore/, conditions/).
+  const explore = useExplore(mapInstance);
 
   // --- map setup, once ------------------------------------------------------------
 
@@ -424,8 +435,8 @@ export default function Discover() {
     const instance = new maplibregl.Map({
       container: mapContainer.current,
       style: MAP_STYLE_URL,
-      center: INITIAL_CENTER,
-      zoom: DEFAULT_ZOOM,
+      center: opening.center,
+      zoom: opening.zoom,
     });
     map.current = instance;
     // Zoom and compass, bottom right where a thumb or a mouse already rests. The compass
@@ -538,6 +549,8 @@ export default function Discover() {
       instance.remove();
       map.current = null;
     };
+    // Opened once, from the camera read at mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refresh]);
 
   // Toggling a tiled layer shows or hides it in place (the browser already holds its
@@ -560,11 +573,12 @@ export default function Discover() {
   const truncated = LAYERS.filter((layer) => meta[layer.name]?.truncated);
 
   return (
+    <div className="discover">
+    <PlaceBar explore={explore} />
     <div className={`app${hiking ? " is-hiking" : ""}`}>
       <div ref={mapContainer} className="map" />
 
       <div className="overlay-left">
-        <ModeSwitcher active={mode.id} onChange={switchMode} />
         <LayerPanel
           mode={mode}
           enabled={enabled}
@@ -572,7 +586,7 @@ export default function Discover() {
           zoom={zoom}
           loading={loading}
           fromCache={fromCache}
-          currentRegionId={currentRegion?.id}
+          onMode={switchMode}
           onToggle={toggleLayer}
           terrain={terrain}
           onTerrain={setTerrain}
@@ -584,7 +598,6 @@ export default function Discover() {
           onSlopeOpacity={setSlopeOpacity}
           zones={zones}
           onZone={toggleZone}
-          onRegion={flyToRegion}
         />
         {/* Keyed by session: signing in or out starts the waypoints afresh. */}
         <Waypoints
@@ -711,6 +724,7 @@ export default function Discover() {
           3D
         </button>
       </BasemapToggle>
+    </div>
     </div>
   );
 }

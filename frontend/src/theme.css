@@ -50,11 +50,30 @@
   --map-water: #4fc3f7;
   --map-water-line-opacity: 0.95; /* was 0.7 on light: 3.90:1 -> 5.67:1 */
   --map-water-line-width: 1.2;
-  --map-water-fill-opacity: 0.55; /* was 0.3: 1.81:1, effectively invisible */
+  --map-water-fill-opacity: 0.42; /* was 0.3: 1.81:1, effectively invisible */
 
   --map-trails: #f4a261;
   --map-trails-opacity: 0.95; /* was 0.8: 4.51:1 -> 5.67:1 */
   --map-trails-width: 1.6;
+
+  /* The zoom hierarchy (map/cartography.ts). The values above are the local view (z13);
+   * these are the regional view (z9) and the detail view (z15), and the weight of the
+   * secondary and minor trail tiers as a fraction of a named hiking trail's. Streams and
+   * public land recede at a regional zoom so the trail network and the lakes carry it. */
+  --map-trails-width-regional: 1.1;
+  --map-trails-width-local: 2.8;
+  --map-trails-opacity-regional: 0.85;
+  --map-trails-secondary-width: 0.75;
+  --map-trails-secondary-opacity: 0.6;
+  --map-trails-minor-width: 0.65;
+  --map-trails-minor-opacity: 0.45;
+  /* Dash for the minor tier, in line widths: a track reads as a track, as on a topo. */
+  --map-trails-minor-dash: 2.5 1.5;
+  --map-water-line-width-regional: 0.6;
+  --map-water-line-opacity-regional: 0.4;
+  --map-water-intermittent-dash: 3 2;
+  /* Wetlands are a tint, not open water. */
+  --map-wetland-fill-opacity: 0.18;
 
   /* Campsites are the clickable layer and should be the most prominent thing on
    * screen, but v1's #e63946 was the *weakest* of the three on dark at 2.68:1 --
@@ -110,9 +129,15 @@
    * the fill much past this starts competing with the campsite markers, which are
    * the one thing on the map that must never lose. */
   --map-public-land: #2d6a4f;
-  --map-public-land-fill-opacity: 0.22;
-  --map-public-land-line-opacity: 0.55;
+  --map-public-land-fill-opacity: 0.12;
+  --map-public-land-line-opacity: 0.5;
   --map-public-land-line-width: 0.8;
+  /* At a regional zoom the Adirondack Forest Preserve is most of the screen, and PAD-US
+   * units overlap (a wilderness inside the Forest Preserve inside an easement), so fills
+   * stack: two or three deep is common. A full tint turned the whole park green. It
+   * whispers there and firms up from the local view, where the parcels are the point. */
+  --map-public-land-fill-opacity-regional: 0.035;
+  --map-public-land-line-opacity-regional: 0.28;
 
   /* Terrain hillshade, drawn under every data layer and under the basemap's labels.
    * The basemap is dark, so the shadow side does most of the work and the highlight is
@@ -157,7 +182,6 @@
   --chart-height: 132px;
 
   /* Trail search and the Discover list (TM05-74), floating top centre over the map. */
-  --trail-search-width: 340px;
   --trail-search-list-height: 300px;
 
   /* --- spacing --- */
@@ -427,6 +451,9 @@
   --hike-route-width: 280px;
   /* Room for one row of location buttons under the panel. */
   --hike-panel-lift: 52px;
+  /* The bottom of the map the compact hike panel and the buttons under it take up, which
+   * the left rail stops above while a hike is on. */
+  --hike-panel-reserve: 360px;
 }
 
 /* --- Route planner (TM05-119) ------------------------------------------------------------ */
@@ -453,6 +480,8 @@
   --terrain-exposure: #fb7185;
   --terrain-exposure-fill-opacity: 0.35;
   --terrain-zone-line-width: 1;
+  /* Each analysis overlay's opacity, as a fraction, while two or more are on together. */
+  --terrain-stacked-opacity: 0.6;
   --terrain-zone-line-opacity: 0.9;
   --terrain-viewshed: #fde68a;
   --terrain-viewshed-fill-opacity: 0.3;
@@ -484,12 +513,48 @@
  * Tablets and large phones in landscape (MEDIA.tablet, layout/breakpoints.ts). The side
  * panels stay docked, but narrower, under the search row; tablet.css. */
 :root {
-  /* The left column: the mode switcher and the layer panel (the panel's min-width). */
-  --tablet-column-width: 232px;
+  /* The left rail on a tablet: search and layers (the desktop's is --map-rail-width). */
+  --tablet-column-width: 256px;
   /* The trail / campsite panel docked on the right. */
   --tablet-panel-width: 320px;
-  /* The search row's height, which the docked panel sits under. */
-  --tablet-search-height: 52px;
   /* MapLibre's attribution on one line, which the docked panel stops above. */
   --tablet-attribution-height: 24px;
+}
+
+/* --- Map chrome: place bar, weather strip, rail and controls (map redesign) ---------------
+ * The map page reads as three bands: the site header, a place bar (region, area and the
+ * weather there) flush under it, and the map, with one rail of chrome down the left
+ * (search, then layers) and one column of view controls down the right. */
+:root {
+  /* Text selection: the accent, muted, so selected text stays legible on the chrome. */
+  --selection-bg: rgba(201, 143, 78, 0.38);
+
+  /* The place bar. Flush, not floating: it belongs to the page, like the header. */
+  --place-bar-height: 48px;
+  --place-bar-bg: var(--bg-surface);
+  /* An area chip. */
+  --chip-height: 28px;
+  /* The edge fade on the area chips' scroller, as a mask length. */
+  --chip-fade: 24px;
+
+  /* The left rail: search, mode and layers share one width so their edges line up. */
+  --map-rail-width: 288px;
+  /* The search bar's height, which the layer panel sits under. */
+  --map-search-height: 40px;
+  /* The right column of view controls (zoom, compass, location, basemap, 3D). */
+  --map-control-size: 36px;
+
+  /* The weather strip's hourly row: one column per hour. */
+  --weather-hour-width: 44px;
+  /* The expanded forecast's panel. */
+  --weather-panel-width: 640px;
+  --weather-panel-max-height: 70vh;
+  --weather-cell-width: 52px;
+  --weather-wet: var(--map-water);
+
+  /* The explored area's outline on the map: parchment, dashed, under the trails. */
+  --map-area-outline: #e3cfa6;
+  --map-area-outline-opacity: 0.55;
+  --map-area-outline-width: 1.5;
+  --map-area-outline-dash: 4 3;
 }

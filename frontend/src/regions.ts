@@ -1,6 +1,10 @@
 /**
  * Region shortcuts -- the places the ingest actually put data.
  *
+ * The map's place bar now reads regions (and their areas) from GET /api/regions/
+ * (explore/useExplore.ts); this list is its fallback when that endpoint is down, and
+ * still serves StartLocation's "nearest region" and the region camera clamp.
+ *
  * These boxes are transcribed from backend/pipeline/regions.yml, which remains the
  * source of truth. They are duplicated rather than fetched because there is no
  * endpoint that serves them and TM05-23 is frontend-only; if a third consumer ever

@@ -14,7 +14,20 @@
 
 import type * as maplibregl from "maplibre-gl";
 import type { FeatureCollection as GeoJsonFeatureCollection } from "geojson";
-import { mapColors, mapHillshade, mapPaint, scoreColors } from "../theme";
+import { dashToken, mapColors, mapHillshade, mapPaint, mapScale, scoreColors } from "../theme";
+import {
+  INTERMITTENT,
+  publicLandFillOpacity,
+  publicLandLineOpacity,
+  publicLandLineWidth,
+  trailOpacity,
+  TRAILS_MINOR_FILTER,
+  TRAILS_SOLID_FILTER,
+  trailWidth,
+  waterFillOpacity,
+  waterLineOpacity,
+  waterLineWidth,
+} from "./cartography";
 import { scoreColorExpression } from "../score/grade";
 import { campsiteHighlightPaint } from "../campsite/highlight";
 import { SOURCE_ID_PROPERTY } from "./featureIds";
@@ -26,8 +39,7 @@ import {
   vectorSource,
   type TiledLayer,
 } from "./tileLayers";
-import type { ActivityMode } from "../modes/modes";
-import { addLandmarkLayers, PEAKS_LAYER, TRAILHEADS_LAYER } from "./landmarkLayers";
+import { addLandmarkLayers, MINOR_PEAKS_LAYER, PEAKS_LAYER, TRAILHEADS_LAYER } from "./landmarkLayers";
 import { labelFont } from "./fonts";
 
 export const LAYERS: readonly { name: LayerName; label: string }[] = [
@@ -41,17 +53,8 @@ export const LAYERS: readonly { name: LayerName; label: string }[] = [
 
 export type LayerEntry = (typeof LAYERS)[number];
 
-/**
- * LAYERS in an activity mode's emphasis order, for the layer panel. Layers the mode
- * does not mention go last. Ordering only -- draw order is fixed by addMapLayers().
- */
-export function orderedLayers(mode: ActivityMode): LayerEntry[] {
-  const rank = (name: LayerName) => {
-    const index = mode.emphasis.indexOf(name);
-    return index === -1 ? mode.emphasis.length : index;
-  };
-  return [...LAYERS].sort((a, b) => rank(a.name) - rank(b.name));
-}
+/** The dashed minor-trail layer, under `trails-line` (cartography.ts). */
+export const TRAILS_MINOR_LAYER = "trails-line-minor";
 
 export const EMPTY: GeoJsonFeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -73,6 +76,7 @@ export const CLICKABLE: readonly { id: string; layer: ClickableLayer }[] = [
   { id: "campsites-point", layer: "campsites" },
   { id: TRAILHEADS_LAYER, layer: "trailheads" },
   { id: PEAKS_LAYER, layer: "peaks" },
+  { id: MINOR_PEAKS_LAYER, layer: "peaks" },
   { id: "trails-hit", layer: "trails" },
   { id: "water-line-hit", layer: "water" },
   { id: "water-fill", layer: "water" },
@@ -126,6 +130,9 @@ export function setTiledLayerVisible(
 export function addMapLayers(map: maplibregl.Map): void {
   const colour = mapColors();
   const paint = mapPaint();
+  // Widths and opacities follow the zoom hierarchy in cartography.ts: the regional view
+  // carries the named trail network and the lakes, and detail arrives as the map closes in.
+  const scale = mapScale();
 
   // Public land first, so every other layer draws on top of it. It is background:
   // a quiet tint saying which ground is legally campable, under the water, trails
@@ -137,7 +144,7 @@ export function addMapLayers(map: maplibregl.Map): void {
     "source-layer": "public-land",
     paint: {
       "fill-color": colour.publicLand,
-      "fill-opacity": paint.publicLandFillOpacity,
+      "fill-opacity": publicLandFillOpacity(scale),
     },
   });
   map.addLayer({
@@ -147,31 +154,46 @@ export function addMapLayers(map: maplibregl.Map): void {
     "source-layer": "public-land",
     paint: {
       "line-color": colour.publicLand,
-      "line-width": paint.publicLandLineWidth,
-      "line-opacity": paint.publicLandLineOpacity,
+      "line-width": publicLandLineWidth(scale),
+      "line-opacity": publicLandLineOpacity(scale),
     },
   });
 
   // Water: polygons filled, lines stroked. docs/api.md says one collection carries
-  // both, so each is filtered by geometry type rather than by endpoint.
+  // both, so each is filtered by geometry type rather than by endpoint. Intermittent
+  // streams (known from z12) get their own dashed layer.
   map.addLayer({
     id: "water-fill",
     type: "fill",
     source: "water",
     "source-layer": "water",
     filter: ["==", ["geometry-type"], "Polygon"],
-    paint: { "fill-color": colour.water, "fill-opacity": paint.waterFillOpacity },
+    paint: { "fill-color": colour.water, "fill-opacity": waterFillOpacity(scale) },
   });
   map.addLayer({
     id: "water-line",
     type: "line",
     source: "water",
     "source-layer": "water",
-    filter: ["==", ["geometry-type"], "LineString"],
+    filter: ["all", ["==", ["geometry-type"], "LineString"], ["!", INTERMITTENT]],
+    layout: { "line-cap": "round", "line-join": "round" },
     paint: {
       "line-color": colour.water,
-      "line-width": paint.waterLineWidth,
-      "line-opacity": paint.waterLineOpacity,
+      "line-width": waterLineWidth(scale),
+      "line-opacity": waterLineOpacity(scale),
+    },
+  });
+  map.addLayer({
+    id: "water-line-intermittent",
+    type: "line",
+    source: "water",
+    "source-layer": "water",
+    filter: ["all", ["==", ["geometry-type"], "LineString"], INTERMITTENT],
+    paint: {
+      "line-color": colour.water,
+      "line-width": waterLineWidth(scale),
+      "line-opacity": waterLineOpacity(scale),
+      "line-dasharray": dashToken("--map-water-intermittent-dash", [3, 2]),
     },
   });
   map.addLayer({
@@ -183,15 +205,31 @@ export function addMapLayers(map: maplibregl.Map): void {
     paint: { "line-color": colour.water, "line-width": paint.hitWidth, "line-opacity": 0 },
   });
 
+  // Trails in two layers: the minor tier dashed underneath, then named trails and paths.
+  map.addLayer({
+    id: TRAILS_MINOR_LAYER,
+    type: "line",
+    source: "trails",
+    "source-layer": "trails",
+    filter: TRAILS_MINOR_FILTER,
+    paint: {
+      "line-color": colour.trails,
+      "line-width": trailWidth(scale),
+      "line-opacity": trailOpacity(scale),
+      "line-dasharray": dashToken("--map-trails-minor-dash", [2.5, 1.5]),
+    },
+  });
   map.addLayer({
     id: "trails-line",
     type: "line",
     source: "trails",
     "source-layer": "trails",
+    filter: TRAILS_SOLID_FILTER,
+    layout: { "line-cap": "round", "line-join": "round" },
     paint: {
       "line-color": colour.trails,
-      "line-width": paint.trailsWidth,
-      "line-opacity": paint.trailsOpacity,
+      "line-width": trailWidth(scale),
+      "line-opacity": trailOpacity(scale),
     },
   });
   map.addLayer({

@@ -8,6 +8,7 @@
  */
 
 import type { ScoreColors } from "./score/grade";
+import type { MapScale } from "./map/cartography";
 
 /** One custom property's computed value, trimmed. */
 export function token(name: string): string {
@@ -61,17 +62,50 @@ export function mapPaint() {
   return {
     waterLineOpacity: numericToken("--map-water-line-opacity", 0.95),
     waterLineWidth: numericToken("--map-water-line-width", 1.2),
-    waterFillOpacity: numericToken("--map-water-fill-opacity", 0.55),
+    waterFillOpacity: numericToken("--map-water-fill-opacity", 0.42),
     trailsOpacity: numericToken("--map-trails-opacity", 0.95),
     trailsWidth: numericToken("--map-trails-width", 1.6),
     campsitesOpacity: numericToken("--map-campsites-opacity", 1),
     campsitesRadius: numericToken("--map-campsites-radius", 6),
     campsitesStrokeWidth: numericToken("--map-campsites-stroke-width", 1.5),
     hitWidth: numericToken("--map-hit-width", 14),
-    publicLandFillOpacity: numericToken("--map-public-land-fill-opacity", 0.22),
-    publicLandLineOpacity: numericToken("--map-public-land-line-opacity", 0.55),
+    publicLandFillOpacity: numericToken("--map-public-land-fill-opacity", 0.12),
+    publicLandLineOpacity: numericToken("--map-public-land-line-opacity", 0.5),
     publicLandLineWidth: numericToken("--map-public-land-line-width", 0.8),
   };
+}
+
+/** The zoom hierarchy's numbers (map/cartography.ts), from theme.css. */
+export function mapScale(): MapScale {
+  const paint = mapPaint();
+  return {
+    trailsWidthRegional: numericToken("--map-trails-width-regional", 1.1),
+    trailsWidth: paint.trailsWidth,
+    trailsWidthLocal: numericToken("--map-trails-width-local", 2.8),
+    trailsOpacityRegional: numericToken("--map-trails-opacity-regional", 0.85),
+    trailsOpacity: paint.trailsOpacity,
+    trailsSecondaryWidth: numericToken("--map-trails-secondary-width", 0.75),
+    trailsSecondaryOpacity: numericToken("--map-trails-secondary-opacity", 0.6),
+    trailsMinorWidth: numericToken("--map-trails-minor-width", 0.65),
+    trailsMinorOpacity: numericToken("--map-trails-minor-opacity", 0.45),
+    waterLineWidthRegional: numericToken("--map-water-line-width-regional", 0.6),
+    waterLineWidth: paint.waterLineWidth,
+    waterLineOpacityRegional: numericToken("--map-water-line-opacity-regional", 0.4),
+    waterLineOpacity: paint.waterLineOpacity,
+    waterFillOpacity: paint.waterFillOpacity,
+    wetlandFillOpacity: numericToken("--map-wetland-fill-opacity", 0.18),
+    publicLandFillOpacityRegional: numericToken("--map-public-land-fill-opacity-regional", 0.035),
+    publicLandFillOpacity: paint.publicLandFillOpacity,
+    publicLandLineOpacityRegional: numericToken("--map-public-land-line-opacity-regional", 0.28),
+    publicLandLineOpacity: paint.publicLandLineOpacity,
+    publicLandLineWidth: paint.publicLandLineWidth,
+  };
+}
+
+/** A dash pattern token ("2.5 1.5") as MapLibre's line-dasharray. */
+export function dashToken(name: string, fallback: number[]): number[] {
+  const parts = token(name).split(/\s+/).map(Number.parseFloat).filter(Number.isFinite);
+  return parts.length >= 2 ? parts : fallback;
 }
 
 /** Hillshade colours and strength, from the --map-hillshade-* tokens. */

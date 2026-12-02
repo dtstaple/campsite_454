@@ -22,6 +22,15 @@ export const LABEL_PROPERTY = "label";
  */
 export const PEAK_MIN_ZOOM = 10;
 
+/**
+ * Below MINOR_PEAK_MIN_ZOOM only the 4,000-footers are drawn: the summits both regions'
+ * own peak lists are built on (the Adirondack 46 and the White Mountain 48). Elevation is
+ * OpenStreetMap's, so this is a filter on real data, not a ranking we made up. A peak with
+ * no elevation waits for the closer zoom.
+ */
+export const MAJOR_PEAK_MIN_M = 4000 / 3.28084;
+export const MINOR_PEAK_MIN_ZOOM = 11.5;
+
 /** Trailheads appear from this zoom, where the trails they start are drawn too. */
 export const TRAILHEAD_MIN_ZOOM = 12;
 

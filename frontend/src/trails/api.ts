@@ -2,7 +2,7 @@
  * Client for the named-route endpoints (TM05-60). Contract: docs/api.md, "Named routes".
  */
 
-import type { FeatureCollection, LineString, MultiLineString } from "geojson";
+import type { FeatureCollection, LineString, MultiLineString, MultiPolygon, Polygon } from "geojson";
 import type { CandidateSearch } from "./candidates";
 import type { Connection } from "./connections";
 import { API_BASE_URL, type Bbox } from "../api";
@@ -210,6 +210,24 @@ export interface Region {
   states: string[];
   /** Named trails inside it: zero for a region in regions.yml that holds no data yet. */
   trails: number;
+  /** The middle of its box: where the map's weather strip asks for the region's forecast. */
+  center: [number, number];
+  /** Whether any ingest has run for it, so the map's selector can offer it. */
+  loaded: boolean;
+  /** Smaller places inside it, each one PAD-US unit (regions.yml `areas`). */
+  areas: ExploreArea[];
+}
+
+/** One `areas` entry from GET /api/regions/: a PAD-US unit's extent, inside point and outline. */
+export interface ExploreArea {
+  id: string;
+  label: string;
+  /** The PAD-US unit's name, e.g. "High Peaks Wilderness". */
+  unit: string;
+  bbox: Bbox;
+  /** A point inside the unit, for its forecast. */
+  center: [number, number];
+  outline: Polygon | MultiPolygon;
 }
 
 export function fetchRegions(signal?: AbortSignal) {

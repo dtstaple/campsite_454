@@ -38,39 +38,56 @@
   box-shadow: var(--pin-shadow);
 }
 
-/* Bottom left, above the Map / Satellite toggle; on a phone, above the open sheet. */
+/* Bottom left: your location, following it, and recording a hike, as one joined group.
+ * On a phone, above the open sheet (phone.css). */
 .live-controls {
   position: absolute;
   left: calc(var(--space-md) + env(safe-area-inset-left));
-  bottom: calc(var(--sheet-height, 0px) + var(--space-md) + var(--live-controls-lift) + env(safe-area-inset-bottom));
+  bottom: calc(var(--sheet-height, 0px) + var(--space-md) + env(safe-area-inset-bottom));
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xs);
+  gap: 0;
   max-width: calc(100% - 2 * var(--space-md));
+  padding: 2px;
+  background: var(--bg-floating);
+  backdrop-filter: blur(var(--blur-floating));
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-panel);
 }
 
 .live-button {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
-  min-height: 40px;
+  min-height: calc(var(--map-control-size) - 6px);
   padding: var(--space-xs) var(--space-md);
-  background: var(--bg-floating);
-  backdrop-filter: blur(var(--blur-floating));
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-panel);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
   color: var(--text-secondary);
   font-family: var(--font-sans);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   cursor: pointer;
+  transition:
+    color var(--transition),
+    background-color var(--transition);
+}
+
+.live-button:hover {
+  color: var(--text-primary);
+}
+
+.live-button:focus-visible {
+  outline: none;
+  border-color: var(--accent);
 }
 
 .live-button.is-active {
+  background: var(--bg-raised);
   color: var(--live-dot);
-  border-color: var(--live-dot);
 }
 
 .live-problem {

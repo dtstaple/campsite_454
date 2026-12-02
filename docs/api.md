@@ -1132,9 +1132,19 @@ Each result's card data:
 
 ### `GET /api/regions/`
 
-The regions in `regions.yml`, for the page's selector: `{id, label, bbox, states, trails}`.
-`trails` is the number of named routes in the region's box. The page lists regions with
-no trails yet as disabled.
+The regions in `regions.yml`, for the page's selector and the map's place bar:
+`{id, label, bbox, center, states, trails, loaded, areas}`.
+- `trails` is the number of named routes in the region's box. The page lists regions with
+  no trails yet as disabled.
+- `center` is the middle of the box, where the map's weather strip asks for a region-wide
+  forecast.
+- `loaded` is true when an ingest has run for the region (an `IngestRun` that succeeded,
+  fully or in part). The map's region selector offers only loaded regions.
+- `areas` are the smaller places in the region's `areas:` list in `regions.yml`, each one
+  PAD-US unit: `{id, label, unit, bbox, center, outline}`. `unit` is the PAD-US name,
+  `bbox` its extent inside the region, `center` a point inside it (`ST_PointOnSurface`),
+  and `outline` its boundary as GeoJSON, simplified to ~200 m. A configured unit that is
+  not in the public land table is left out, not guessed. See [map.md](map.md).
 
 **Measured.** A 24-card page of the Adirondacks sorted by gain took 0.4 s.
 
@@ -1638,7 +1648,15 @@ A missing, non-numeric, non-finite or out-of-range value is a **400**:
 
 **Sections.**
 - **Forecast.** Up to 3 days, today first, in °C, mm, km/h and %. The panel converts them
-  to °F, inches and mph.
+  to °F, inches and mph. Weather version 2 also returns, for the map's weather strip:
+  - `current`: `time` (the forecast's local clock), `temperature_c`,
+    `apparent_temperature_c`, `precipitation_mm`, `wind_kmh`, `wind_direction_deg` (where
+    the wind blows from), `gust_kmh`, `weather_code` (WMO) and `is_day`.
+  - `hourly`: up to 24 rows from the current hour, each with `time`, `temperature_c`,
+    `apparent_temperature_c`, `precipitation_probability_pct`, `precipitation_mm`,
+    `weather_code`, `wind_kmh`, `wind_direction_deg`, `gust_kmh` and `is_day`.
+
+  Both only add fields, so the panels' `days` reading is unchanged.
 - **Alerts.** Most severe first (Extreme, Severe, Moderate, Minor, Unknown). An empty
   `items` list means there are no active alerts for the point.
 

@@ -5,7 +5,10 @@ Source, verified live 2026-10-02 (HTTP 200, ~0.8 s, no key):
 
     GET https://api.open-meteo.com/v1/forecast
         ?latitude=44.175&longitude=-73.975
-        &current=temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m,weather_code
+        &current=temperature_2m,apparent_temperature,precipitation,wind_speed_10m,
+                 wind_direction_10m,wind_gusts_10m,weather_code,is_day
+        &hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,
+                weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day
         &daily=temperature_2m_min,temperature_2m_max,precipitation_sum,
                precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max
         &forecast_days=3&timezone=auto
@@ -22,9 +25,16 @@ Response shape (recorded in tests/fixtures/open_meteo_forecast.json):
          "precipitation_sum": [...], "precipitation_probability_max": [...],
          "wind_speed_10m_max": [...], "wind_gusts_10m_max": [...]}}
 
-Units: °C, mm, km/h, %. The API answers for its own model grid cell (the returned
-latitude/longitude), not the exact point -- 44.175,-73.975 and 44.18,-73.95 both came back
-as 44.1824,-73.9700 -- which is why requests are snapped to a 0.05° grid before keying.
+Version 2 (the map's weather strip) added feels-like temperature, wind direction and
+`is_day` to `current`, and an `hourly` block (verified live 2026-11-18). Open-Meteo returns
+hourly rows from local midnight; the answer keeps the HOURLY_KEPT hours from the current one.
+The fixture's hourly block is that 2026-11-18 response, relabelled to the fixture's dates.
+
+Units: °C, mm, km/h, %, degrees (wind direction, the bearing it blows *from*).
+
+The API answers for its own model grid cell (the returned latitude/longitude), not the
+exact point -- 44.175,-73.975 and 44.18,-73.95 both came back as 44.1824,-73.9700 -- which
+is why requests are snapped to a 0.05° grid before keying.
 
 Cached for one hour: Open-Meteo refreshes its models hourly, and a forecast older than
 that is stale. Expired rows are purged, so this is a short cache, not a weather archive.
@@ -41,7 +51,29 @@ from analysis.base import Analysis, AnalysisError, Computed, Window
 from pipeline.retry import call_with_backoff
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
-CURRENT = ["temperature_2m", "precipitation", "wind_speed_10m", "wind_gusts_10m", "weather_code"]
+CURRENT = [
+    "temperature_2m",
+    "apparent_temperature",
+    "precipitation",
+    "wind_speed_10m",
+    "wind_direction_10m",
+    "wind_gusts_10m",
+    "weather_code",
+    "is_day",
+]
+HOURLY = [
+    "temperature_2m",
+    "apparent_temperature",
+    "precipitation_probability",
+    "precipitation",
+    "weather_code",
+    "wind_speed_10m",
+    "wind_direction_10m",
+    "wind_gusts_10m",
+    "is_day",
+]
+#: Hours kept from the current one on: the strip shows 12, its expanded view 24.
+HOURLY_KEPT = 24
 DAILY = [
     "temperature_2m_min",
     "temperature_2m_max",
@@ -74,7 +106,8 @@ def fetch_json(url: str, params: dict) -> dict:
 
 class WeatherForecast(Analysis):
     name = "weather"
-    version = "1"
+    # 2: current feels-like, wind direction and is_day, plus the hourly block.
+    version = "2"
     ttl = timedelta(hours=1)
     grid_degrees = 0.05
 
@@ -89,6 +122,7 @@ class WeatherForecast(Analysis):
             "latitude": geom.y,
             "longitude": geom.x,
             "current": ",".join(CURRENT),
+            "hourly": ",".join(HOURLY),
             "daily": ",".join(DAILY),
             "forecast_days": days,
             "timezone": "auto",
@@ -139,8 +173,37 @@ def parse_forecast(payload: dict) -> dict:
                 "wind_kmh": current["wind_speed_10m"],
                 "gust_kmh": current["wind_gusts_10m"],
                 "weather_code": current["weather_code"],
+                "apparent_temperature_c": current["apparent_temperature"],
+                "wind_direction_deg": current["wind_direction_10m"],
+                "is_day": bool(current["is_day"]),
             },
+            "hourly": parse_hourly(payload["hourly"], current["time"]),
             "daily": rows,
         }
     except (KeyError, IndexError, TypeError) as error:
         raise AnalysisError(f"unexpected Open-Meteo response shape: {error!r}") from error
+
+
+def parse_hourly(hourly: dict, current_time: str) -> list[dict]:
+    """The HOURLY_KEPT hourly rows from the one holding `current_time` on. Times are the
+    forecast's local wall clock ("2026-10-02T16:00"), the same as `current_time`, so
+    comparing the hour prefix is enough. Raises KeyError/IndexError on a bad shape, which
+    parse_forecast turns into an AnalysisError."""
+    times = hourly["time"]
+    hour = current_time[:13]
+    start = next((i for i, time in enumerate(times) if time[:13] >= hour), len(times))
+    return [
+        {
+            "time": times[i],
+            "temperature_c": hourly["temperature_2m"][i],
+            "apparent_temperature_c": hourly["apparent_temperature"][i],
+            "precipitation_probability_pct": hourly["precipitation_probability"][i],
+            "precipitation_mm": hourly["precipitation"][i],
+            "weather_code": hourly["weather_code"][i],
+            "wind_kmh": hourly["wind_speed_10m"][i],
+            "wind_direction_deg": hourly["wind_direction_10m"][i],
+            "gust_kmh": hourly["wind_gusts_10m"][i],
+            "is_day": bool(hourly["is_day"][i]),
+        }
+        for i in range(start, min(start + HOURLY_KEPT, len(times)))
+    ]

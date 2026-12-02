@@ -1,0 +1,198 @@
+/* The place bar (explore/PlaceBar.tsx): region, area and the weather there, flush under the
+ * site header on the map page. Every value comes from theme.css tokens. */
+
+/* The map page is the place bar over the map stage. */
+.discover {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+
+.discover > .app {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+.place-bar {
+  position: relative;
+  /* Above the map's floating chrome, so the expanded forecast drops over it; under the
+   * compare tray (z-index 4), which drops from the header over everything. */
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--space-base);
+  flex: none;
+  min-height: var(--place-bar-height);
+  padding: 0 var(--space-md);
+  padding-left: max(var(--space-md), env(safe-area-inset-left));
+  padding-right: max(var(--space-md), env(safe-area-inset-right));
+  background: var(--place-bar-bg);
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-sans);
+}
+
+.place-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* --- the region and (phone) area selects ---------------------------------------------- */
+
+.place-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  max-width: 100%;
+  color: var(--text-primary);
+}
+
+.place-select select {
+  appearance: none;
+  max-width: 100%;
+  min-height: var(--chip-height);
+  padding: var(--space-xs) calc(var(--space-xl) + var(--space-xs)) var(--space-xs) var(--space-sm);
+  background: transparent;
+  color: inherit;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition:
+    border-color var(--transition),
+    background-color var(--transition);
+}
+
+.place-select select:hover {
+  background: var(--bg-raised);
+  border-color: var(--border-strong);
+}
+
+.place-select select:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.place-select select:disabled {
+  color: var(--text-tertiary);
+  cursor: default;
+}
+
+/* The options open in the platform's own list; give it the dark surface. */
+.place-select option {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.place-select .chevron {
+  position: absolute;
+  right: var(--space-sm);
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+/* The area select stands in for the chips on a phone only. */
+.place-area {
+  display: none;
+}
+
+/* --- area chips -------------------------------------------------------------------------
+ * One line that scrolls sideways, fading at its edges, so a long list never wraps over the
+ * map. The current one takes the same raised-and-accent look as the active mode. */
+
+.place-areas {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 var(--chip-fade) 0 var(--space-xs);
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* A mask reads only alpha: any opaque token works as the solid stop. */
+  mask-image: linear-gradient(to right, transparent 0, var(--text-primary) var(--space-xs), var(--text-primary) calc(100% - var(--chip-fade)), transparent 100%);
+}
+
+.place-areas::-webkit-scrollbar {
+  display: none;
+}
+
+.place-chip {
+  flex: none;
+  min-height: var(--chip-height);
+  padding: 0 var(--space-sm);
+  background: none;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--transition),
+    background-color var(--transition);
+}
+
+.place-chip:hover {
+  color: var(--text-primary);
+  background: var(--bg-raised);
+}
+
+.place-chip:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.place-chip[aria-pressed="true"] {
+  background: var(--bg-raised);
+  color: var(--accent);
+}
+
+/* --- phone: one line, two selects and the compact weather ---------------------------- */
+
+@media (max-width: 640px) {
+  .place-bar {
+    gap: var(--space-sm);
+    padding-left: max(var(--space-sm), env(safe-area-inset-left));
+    padding-right: max(var(--space-sm), env(safe-area-inset-right));
+  }
+
+  .place-nav {
+    gap: var(--space-xs);
+  }
+
+  .place-areas {
+    display: none;
+  }
+
+  .place-area {
+    display: inline-flex;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .place-region {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .place-select select {
+    min-height: var(--touch-target);
+    font-size: var(--text-input-touch);
+  }
+
+  .place-area select {
+    font-weight: var(--weight-medium);
+    color: var(--text-secondary);
+  }
+}

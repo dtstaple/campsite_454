@@ -1,6 +1,7 @@
 """
 GET /api/conditions/?lat=&lon= -- the short forecast and active weather alerts for a
-point, for the Conditions section of the trail and campsite panels (TM05-120).
+point, for the Conditions section of the trail and campsite panels (TM05-120), and for the
+map's regional weather strip, which asks for an area's representative point.
 
 Both come through the analysis cache (TM05-44): the Open-Meteo forecast for an hour (the
 same entry the weather factor scores from), the NWS alerts for five minutes. Neither is
@@ -59,6 +60,9 @@ def forecast_section(point: Point) -> dict:
         **FORECAST_SOURCE,
         **_fetched(outcome),
         "timezone": value.get("timezone"),
+        # The map's weather strip: conditions now and the next hours (weather version 2).
+        "current": value["current"],
+        "hourly": value["hourly"],
         "days": value["daily"][:FORECAST_DAYS],
     }
 
