@@ -11,6 +11,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import * as maplibregl from "maplibre-gl";
+// MapLibre 6 loads its worker from a sibling of its own module URL (./maplibre-gl-worker.mjs).
+// Once bundled, that sibling doesn't exist, so the request gets index.html back and the map
+// never starts. Have Vite bundle the worker and pass its URL in before any Map is built.
+import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+maplibregl.setWorkerUrl(maplibreWorkerUrl);
 // No stylesheet imports here. maplibre-gl.css is imported in main.tsx and App.css in
 // App.tsx: the vendor sheet has to load before ours or `.maplibregl-map` overrides `.map`
 // and the container collapses, so the order is decided in one place only.
