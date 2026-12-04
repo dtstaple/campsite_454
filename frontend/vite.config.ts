@@ -25,6 +25,7 @@ const codespacesDomain = process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN ||
 const apiProxy = { '/api': { target: 'http://127.0.0.1:8000', changeOrigin: true } }
 
 export default defineConfig({
+  base: '/',
   plugins: [react(), ...(phone ? [basicSsl()] : [])],
   optimizeDeps: {
     exclude: ['maplibre-gl'],
