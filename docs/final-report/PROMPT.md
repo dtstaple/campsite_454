@@ -59,7 +59,20 @@ is missing, leave a clearly marked blank for me to fill — never guess it.
    - No placeholder text, no lorem, no "TODO"
    - Tell me honestly which rubric items are weak and which are strong
 
-Do not commit anything. Show me the draft and what you found.
+5. COMMIT IT. The section is your own work, so commit it under your own git
+   identity. `main` is protected (two checks plus a review), so push a branch
+   and open a PR for Davis to merge:
+
+     git checkout -b report-[your-slug]
+     git add docs/final-report/[your-slug]-section.md
+     git commit -m "Add [YOUR NAME] individual report section"
+     git push -u origin report-[your-slug]
+     gh pr create --fill
+
+   Commit ONLY your own section file. Do not touch anyone else's, and do not
+   commit any change to the application code.
+
+Show me the draft and what you found before you commit, not after.
 ```
 
 ---
