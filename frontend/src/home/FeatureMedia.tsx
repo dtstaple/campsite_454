@@ -1,38 +1,39 @@
 /**
- * A screen recording in a fixed 16:10 frame (TM05-68), for the homepage.
+ * A screen recording or screenshot in a fixed 16:10 frame (TM05-68), for the homepage.
  *
- * The frame's size never depends on what is inside it, so nothing moves when a video
- * arrives, fails, or is still being checked. Inside it, in order:
+ * A video's frame is a fixed 16:10, so nothing moves while it loads.
  *
- *   - nothing, until the frame is within a screen of the viewport (lazy);
- *   - the video, once a request shows the file really is a video;
- *   - otherwise a placeholder that says exactly what to record (docs/media-shot-list.md).
+ *   - A video autoplays muted and loops, with a pause button, because a loop longer than
+ *     five seconds needs one (WCAG 2.2.2). With prefers-reduced-motion it does not
+ *     autoplay; the poster shows with a play button instead. If the video cannot play,
+ *     the poster shows as a still image.
+ *   - An image is a plain lazy-loaded <img> at its own aspect ratio, so nothing is cut off.
  *
- * The check matters because a missing file under public/ does not 404 in dev or on most
- * static hosts: the SPA fallback answers 200 with index.html. So "exists" means "answers
- * with a video/* content type", not "answers 200".
- *
- * Motion: the video autoplays muted and loops, with a pause button, because a loop longer
- * than five seconds needs one (WCAG 2.2.2). With prefers-reduced-motion it does not
- * autoplay; the poster shows with a play button instead.
+ * If the media cannot load at all, the frame renders nothing.
  */
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-interface Props {
-  /** Under public/, e.g. "/media/hero.mp4". */
-  src: string;
-  /** The first frame as a JPEG, e.g. "/media/hero-poster.jpg". */
-  poster: string;
-  /** What to record, shown in the placeholder until the file exists. */
-  label: string;
-  /** What the recording shows, for screen readers. */
-  description: string;
-  /** Above the fold: check straight away rather than waiting to scroll near it. */
-  eager?: boolean;
-}
-
-type Availability = "unknown" | "video" | "missing";
+type Props =
+  | {
+      kind: "video";
+      /** Under public/, e.g. "/media/hero.mp4". */
+      src: string;
+      /** A still of the first frame, e.g. "/media/hero-poster.jpg". */
+      poster: string;
+      /** What the recording shows, for screen readers. */
+      description: string;
+    }
+  | {
+      kind: "image";
+      /** Under public/, e.g. "/media/site-score.jpg". */
+      src: string;
+      /** What the screenshot shows. */
+      alt: string;
+      /** Its pixel size, so the frame holds the right shape before the image loads. */
+      width: number;
+      height: number;
+    };
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
@@ -50,61 +51,55 @@ function usePrefersReducedMotion(): boolean {
   );
 }
 
-/**
- * Whether `url` answers with a `prefix`* content type. A one-byte ranged GET rather than a
- * HEAD: Vite's dev server answers HEAD for an existing .mp4 with the index.html fallback.
- * Only the headers are wanted, so the body is cancelled as soon as they arrive (servers
- * that ignore the range would otherwise send the whole file).
- */
-async function servesType(url: string, prefix: string, signal: AbortSignal): Promise<boolean> {
-  try {
-    const response = await fetch(url, { headers: { Range: "bytes=0-0" }, signal });
-    void response.body?.cancel();
-    return response.ok && (response.headers.get("content-type") ?? "").startsWith(prefix);
-  } catch {
-    return false;
+export default function FeatureMedia(props: Props) {
+  if (props.kind === "image") {
+    const { src, alt, width, height } = props;
+    return <FeatureImage src={src} alt={alt} size={{ width, height }} />;
   }
+  return <FeatureVideo src={props.src} poster={props.poster} description={props.description} />;
 }
 
-export default function FeatureMedia({ src, poster, label, description, eager = false }: Props) {
-  const frameRef = useRef<HTMLDivElement>(null);
+/** With `size`, the frame takes the image's own aspect ratio rather than the fixed 16:10. */
+function FeatureImage({
+  src,
+  alt,
+  size,
+}: {
+  src: string;
+  alt: string;
+  size?: { width: number; height: number };
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    <div className={`feature-media${size ? " is-natural" : ""}`}>
+      <img
+        className="feature-media-content"
+        src={src}
+        alt={alt}
+        width={size?.width}
+        height={size?.height}
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailed(true)}
+      />
+    </div>
+  );
+}
+
+function FeatureVideo({
+  src,
+  poster,
+  description,
+}: {
+  src: string;
+  poster: string;
+  description: string;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [near, setNear] = useState(eager);
-  const [availability, setAvailability] = useState<Availability>("unknown");
-  const [hasPoster, setHasPoster] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
   const [playing, setPlaying] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
-
-  // Lazy: wait until the frame is within one screen of the viewport.
-  useEffect(() => {
-    if (near) return;
-    const frame = frameRef.current;
-    if (!frame) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) setNear(true);
-      },
-      // The page scrolls inside .page, not the window; a margin only reaches past what is
-      // on screen when it is measured against the element that actually scrolls.
-      { root: frame.closest(".page"), rootMargin: "100% 0px" },
-    );
-    observer.observe(frame);
-    return () => observer.disconnect();
-  }, [near]);
-
-  useEffect(() => {
-    if (!near) return;
-    const controller = new AbortController();
-    Promise.all([
-      servesType(src, "video/", controller.signal),
-      servesType(poster, "image/", controller.signal),
-    ]).then(([video, image]) => {
-      if (controller.signal.aborted) return;
-      setHasPoster(image);
-      setAvailability(video ? "video" : "missing");
-    });
-    return () => controller.abort();
-  }, [near, src, poster]);
 
   // React sets `muted` as a property only after mount, too late for some browsers'
   // autoplay check, so set it on the element directly before asking it to play.
@@ -118,7 +113,9 @@ export default function FeatureMedia({ src, poster, label, description, eager = 
     } else {
       video.play().catch(() => setPlaying(false));
     }
-  }, [availability, reducedMotion]);
+  }, [reducedMotion]);
+
+  if (videoFailed) return <FeatureImage src={poster} alt={description} />;
 
   function toggle() {
     const video = videoRef.current;
@@ -131,46 +128,33 @@ export default function FeatureMedia({ src, poster, label, description, eager = 
   }
 
   return (
-    <div ref={frameRef} className="feature-media">
-      {availability === "video" && (
-        <>
-          <video
-            ref={videoRef}
-            className="feature-media-video"
-            src={src}
-            poster={hasPoster ? poster : undefined}
-            muted
-            loop
-            playsInline
-            preload="none"
-            autoPlay={!reducedMotion}
-            aria-label={description}
-            onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
-          />
-          <button
-            type="button"
-            className={`feature-media-toggle${playing ? "" : " is-paused"}`}
-            onClick={toggle}
-            aria-label={playing ? `Pause: ${description}` : `Play: ${description}`}
-          >
-            <svg className="feature-media-icon" viewBox="0 0 12 12" aria-hidden="true">
-              {playing ? (
-                <path d="M2 1h3v10H2zM7 1h3v10H7z" />
-              ) : (
-                <path d="M2.5 1l8 5-8 5z" />
-              )}
-            </svg>
-            {playing ? "Pause" : "Play"}
-          </button>
-        </>
-      )}
-      {availability === "missing" && (
-        <div className="feature-media-placeholder" role="img" aria-label={description}>
-          <p className="feature-media-label">{label}</p>
-          <p className="feature-media-file">{src.replace(/^\//, "public/")}</p>
-        </div>
-      )}
+    <div className="feature-media">
+      <video
+        ref={videoRef}
+        className="feature-media-content"
+        src={src}
+        poster={poster}
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        autoPlay={!reducedMotion}
+        aria-label={description}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onError={() => setVideoFailed(true)}
+      />
+      <button
+        type="button"
+        className={`feature-media-toggle${playing ? "" : " is-paused"}`}
+        onClick={toggle}
+        aria-label={playing ? `Pause: ${description}` : `Play: ${description}`}
+      >
+        <svg className="feature-media-icon" viewBox="0 0 12 12" aria-hidden="true">
+          {playing ? <path d="M2 1h3v10H2zM7 1h3v10H7z" /> : <path d="M2.5 1l8 5-8 5z" />}
+        </svg>
+        {playing ? "Pause" : "Play"}
+      </button>
     </div>
   );
 }
