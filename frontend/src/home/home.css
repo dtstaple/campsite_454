@@ -214,39 +214,20 @@
   box-shadow: var(--shadow-float);
 }
 
-.feature-media-video {
+.feature-media-content {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.feature-media-placeholder {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: var(--space-sm);
-  width: 100%;
-  height: 100%;
-  padding: var(--space-xl);
-  text-align: center;
+/* A screenshot shows whole, at its own aspect ratio, inside the same border and shadow. */
+.feature-media.is-natural {
+  aspect-ratio: auto;
 }
 
-.feature-media-label {
-  margin: 0;
-  max-width: 44ch;
-  color: var(--text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
-}
-
-.feature-media-file {
-  margin: 0;
-  color: var(--text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+.feature-media.is-natural .feature-media-content {
+  height: auto;
 }
 
 /* Play/pause, bottom left. Always present over a video: loops over five seconds need a way

@@ -1,13 +1,12 @@
 /**
  * The homepage (TM05-68).
  *
- * The hero keeps the original front door's copy. Below it, three short sections walk
- * through what the app does today, each next to a screen recording of it. Then one line
- * on coverage, one way in, and the data credits.
+ * The hero keeps the original front door's copy, next to a short recording of the map.
+ * Below it, three short sections walk through what the app does today, each next to a
+ * screenshot of it. Then one line on coverage, one way in, and the data credits.
  *
  * Every sentence here describes something the app does now; check the code before
- * adding one. The recordings are listed in docs/media-shot-list.md, and until a file
- * exists its slot says what to record.
+ * adding one. The media lives in public/media/.
  */
 
 import { Link } from "react-router-dom";
@@ -20,62 +19,61 @@ interface Feature {
   id: string;
   title: string;
   body: string;
-  media: { name: string; label: string; description: string };
+  image: { src: string; alt: string; width: number; height: number };
 }
 
-const HERO_MEDIA = {
-  name: "hero",
-  label: "RECORD: 3D flythrough, Van Hoevenberg Trail to Marcy, satellite on, ~8 s",
+// The recording comes from an earlier build, so this describes what it shows the app
+// doing, not the places in it.
+const HERO_VIDEO = {
+  src: "/media/hero.mp4",
+  poster: "/media/hero-poster.jpg",
   description:
-    "A 3D flythrough of the Van Hoevenberg Trail climbing Mount Marcy over satellite imagery.",
+    "A trail highlighted on the map with its elevation profile, numbered campsites along " +
+    "it, and one campsite's panel explaining its score.",
 };
 
 const FEATURES: Feature[] = [
   {
-    id: "route",
-    title: "Preview the route before you go",
+    id: "regions",
+    title: "Choose where to explore",
     body:
-      "Click a named trail and you get its distance, total climb, high point, steepest " +
-      "stretch and a rough walking time, with the elevation profile underneath. Move along " +
-      "the profile and a marker follows on the map; switch on 3D to see the terrain, or let " +
-      "it fly the route.",
-    media: {
-      name: "route-preview",
-      label:
-        "RECORD: Van Hoevenberg Trail panel, cursor along the profile, then 3D on and a few seconds of flythrough, ~9 s",
-      description:
-        "Moving along a trail's elevation profile while a marker follows on the map, then the same trail in 3D.",
+      "Start by picking a region. Each one shows how many named trails are mapped there, " +
+      "and choosing it takes the map straight to that area.",
+    image: {
+      src: "/media/route-preview.jpg",
+      width: 1240,
+      height: 813,
+      alt: "The region picker, asking where you want to explore, with each available region shown as a card with its outline and number of trails.",
     },
   },
   {
-    id: "campsites",
-    title: "Find campsites along the trail",
+    id: "trails",
+    title: "Browse a region's trails",
     body:
-      "Mapped campsites near the route are listed in trail order, by mile, with how far each " +
-      "one sits off the trail. Choose how far you're willing to walk off it, from 250 m to " +
-      "2 km, and the same sites are marked on the profile.",
-    media: {
-      name: "campsites-along-trail",
-      label:
-        "RECORD: Van Hoevenberg Trail campsite list, hover each site as the profile marker follows, click Marcy Dam, ~8 s",
-      description:
-        "The list of campsites along a trail by mile marker, each with its distance off the trail.",
+      "Every named trail in the region gets a card with its length, total climb, " +
+      "difficulty, whether it is out and back or point to point, and its elevation " +
+      "profile. Each card also says how many mapped campsites are close to the trail. " +
+      "Sort and filter the list, then choose a trail to open it on the map.",
+    image: {
+      src: "/media/campsites-along-trail.jpg",
+      width: 1600,
+      height: 908,
+      alt: "A grid of trail cards, each with distance, elevation gain, difficulty, an elevation profile line and a count of nearby campsites.",
     },
   },
   {
     id: "score",
-    title: "See what's behind a site's score",
+    title: "See why a site scored what it did",
     body:
-      "Sites along a trail get a score out of 100 from the distance to water, the slope of " +
-      "the ground, trail access, whether the land is open to camping, and tonight's " +
-      "forecast. Open a site and you see what it rests on: the nearest named water and how " +
-      "far, the slope, the nearest trail, and the public land it sits on.",
-    media: {
-      name: "site-score",
-      label:
-        "RECORD: Marcy Dam (score 99) opened from the Van Hoevenberg list, panel scrolls through land, slope, water, trail, ~7 s",
-      description:
-        "A campsite's panel listing its public land unit, slope, nearest water and nearest trail.",
+      "Open a campsite and you get a score out of 100, broken down factor by factor: how " +
+      "far the water is, how close the trail is, the forecast, how flat the ground is, how " +
+      "well it drains, how sheltered it is and what you can see from it. Each factor says " +
+      "why, in plain numbers, and the panel says whether you are allowed to camp there.",
+    image: {
+      src: "/media/site-score.jpg",
+      width: 1600,
+      height: 1188,
+      alt: "A campsite open beside a 3D satellite map, scoring 97 out of 100, with a line for each factor such as distance to water, trail access, weather and slope, and a note that camping is permitted.",
     },
   },
 ];
@@ -113,10 +111,6 @@ const SOURCES: { what: string; who: string; href: string }[] = [
     href: "https://goto.arcgisonline.com/maps/World_Imagery",
   },
 ];
-
-function media(name: string) {
-  return { src: `/media/${name}.mp4`, poster: `/media/${name}-poster.jpg` };
-}
 
 export default function Landing() {
   const { session } = useSession();
@@ -158,12 +152,7 @@ export default function Landing() {
             </div>
           </div>
 
-          <FeatureMedia
-            {...media(HERO_MEDIA.name)}
-            label={HERO_MEDIA.label}
-            description={HERO_MEDIA.description}
-            eager
-          />
+          <FeatureMedia kind="video" {...HERO_VIDEO} />
         </section>
 
         {FEATURES.map((feature, index) => (
@@ -178,11 +167,7 @@ export default function Landing() {
               </h2>
               <p className="home-feature-body">{feature.body}</p>
             </div>
-            <FeatureMedia
-              {...media(feature.media.name)}
-              label={feature.media.label}
-              description={feature.media.description}
-            />
+            <FeatureMedia kind="image" {...feature.image} />
           </section>
         ))}
 

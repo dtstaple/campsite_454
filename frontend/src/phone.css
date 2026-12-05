@@ -22,6 +22,14 @@
     gap: var(--space-sm);
   }
 
+  /* Keep each header link on one line; at full size the row is wider than a phone. */
+  .site-header .nav-link,
+  .site-header .link-button,
+  .site-header .button-primary {
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
   /* The search spans the top; the mode switcher and layers sit under it. (`.app` raises
    * these above the feature stylesheets, which load after this one.) */
   .app .trail-search {
