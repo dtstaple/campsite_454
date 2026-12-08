@@ -10,21 +10,19 @@ weather. Live app: three regions, 1,500 mapped campsites, 1.36 GB of data.
 
 ## 1.1 Analysis and Design
 
-Five design changes during the project. Each row gives what it replaced, why it changed,
-and what it changed in the code that shipped.
+Five major updates to the analysis and design, each as original design → final design,
+with what forced the change and what it changed in the shipped code.
 
-| # | Design change | What it replaced, and why | Impact on the final implementation |
-|---|---|---|---|
-| 1 | **One adapter framework for every data source** | A hand-written fetch script per source, fetching fresh on every map load. By Sprint 2 the four scripts each solved projection, deduplication and error handling their own way, and nothing recorded where a row came from. | `pipeline/adapters/base.py` is one abstract base class. A source declares 4 attributes and writes 2 methods (`fetch`, `normalize`). Reprojection, geometry repair, batching, idempotent upsert on `(source, source_id)` and `IngestRun` provenance live on the base class. **9 adapters** run on it; adding one needs no framework change. |
-| 2 | **Store the computed answer, not the source data** | The original plan stored all geographic data. USGS 3DEP elevation rasters are gigabytes per region; the slope at a campsite is one number. Storing pixels would have made deployment impossible on a student budget. | Three routes by data type: vectors persisted once; rasters read on demand with only the answer cached in `analysis` and the pixels discarded; weather live and never stored. **Deployed dataset is 1.36 GB**, restores onto a 1 GB instance, and terrain analysis was added in Sprint 8 with no storage change. |
-| 3 | **A legal gate and a separate suitability score** | A plain weighted mean. Testing against real PAD-US boundaries in Sprint 5 produced sites scoring well on every physical measure that sat on land where camping is forbidden — a high enough score elsewhere always outvotes one low factor. | A factor can return a **cap** that clamps the total regardless of the other factors. Output now carries `suitability_score` (the mean without legality) alongside `legal_status`, so "good site, not allowed" reads as two facts. The model stayed a transparent weighted mean, not a learned one, so every number stays explainable. |
-| 4 | **Terrain tools as a registry, not code** | Slope was a function; drainage started as a second function copying most of the first. Six terrain measures were planned, each needing the same grid, tiling and output scaffolding. | `terrain/tools.yml` is a registry: a tool is a YAML entry naming its grid, neighbourhood and thresholds. `make terrain REGION=<r>` runs every tool and writes per-campsite facts and classified zones. Thresholds are version-controlled instead of being literals in six near-identical functions. |
-| 5 | **Environment and deployment described in the repo** | A page of setup instructions, and four machines that differed. Three of us lost time in month one to GDAL and PostGIS installation differences across macOS and Windows. | Docker `campsite_db` (PostgreSQL 16 + PostGIS 3.4), a dev container pinning Python 3.12 and Node 22 to CI's versions, `make doctor`, and `render.yaml` describing database, API and static site. Standing up the live demo environment in Sprint 12 took one evening. |
+| # | Area | Original design | Final design | Why it changed, and its impact on the implementation |
+|---|---|---|---|---|
+| 1 | Data ingestion | A hand-written fetch script per source, fetching fresh on every map load | One abstract base class, `pipeline/adapters/base.py`. A source declares 4 attributes and writes 2 methods (`fetch`, `normalize`) | Four scripts each solved projection, deduplication and error handling their own way, and none recorded where a row came from. Reprojection, geometry repair, batching, idempotent upsert on `(source, source_id)` and `IngestRun` provenance now live on the base class. **9 adapters** run on it; adding a source needs no framework change. |
+| 2 | Storage | Fetch, store and query all geographic data the same way | Three routes by data type: vectors persisted once, rasters computed on demand with only the answer cached and the pixels discarded, weather live and never stored | USGS 3DEP rasters are gigabytes per region; the slope at a campsite is one number. Storing pixels would have made deployment impossible on a student budget. **The deployed dataset is 1.36 GB** and restores onto a 1 GB instance; terrain analysis was added in Sprint 8 with no storage change. |
+| 3 | Scoring model | A plain weighted mean over the factors | The same transparent weighted mean, plus a legal **cap** and a separate `suitability_score` and `legal_status` | Real PAD-US boundaries produced sites scoring well on every physical measure that sat on land where camping is forbidden; a weighted mean always lets high factors outvote one low one. A cap clamps the total regardless of the rest, and "good site, not allowed" now reads as two facts. The model stayed explainable rather than learned. |
+| 4 | Terrain analysis | Slope as a function; drainage starting as a second function copying most of the first | `terrain/tools.yml`, a registry where a tool is a YAML entry naming its grid, neighbourhood and thresholds | Six terrain measures were planned, each needing the same grid, tiling and output scaffolding. `make terrain REGION=<r>` now runs every tool and writes per-campsite facts and classified zones, with thresholds version-controlled instead of buried as literals in six near-identical functions. |
+| 5 | Environment and deployment | A page of setup instructions, and four machines that differed | Docker `campsite_db` (PostgreSQL 16 + PostGIS 3.4), a dev container pinning Python 3.12 and Node 22 to CI's versions, `make doctor`, and `render.yaml` | Three of us lost time in month one to GDAL and PostGIS differences across macOS and Windows. The whole deployed stack is now described in the repository, so standing up the live demo environment in Sprint 12 took one evening. |
 
-**The use case model did not change.** Find campsites, see why a site scored what it did,
-plan a trip across several nights, save what you found — the same from Sprint 1 to the end.
-Every change above came from meeting these use cases against real data, not from a change
-in what users wanted.
+**The use case model did not change** between Sprint 1 and the end. Every update above came
+from meeting the same use cases against real data.
 
 ![Use case diagram](img/use-case.png)
 
@@ -32,22 +30,19 @@ in what users wanted.
 
 ![System architecture](img/architecture.png)
 
-*Change 2: the three routes data takes. Vectors persisted, rasters computed then
-discarded, weather live.*
+*Change 2: the three routes data takes.*
 
 ![Class diagram](img/class-diagram.png)
 
-*Changes 1 and 3: the adapter hierarchy and the factor hierarchy, each an abstract base
-class plus a registry.*
+*Changes 1 and 3: the adapter and factor hierarchies.*
 
 ![Sequence diagram](img/sequence.png)
 
-*How one score reaches the screen: stored vectors queried in metres, cached analyses for
-terrain, live weather, combined into a score plus its reasons.*
+*How one score reaches the screen.*
 
 ![Sprint timeline](img/timeline.png)
 
-*Where each change landed across the twelve sprint slots.*
+*Where each change landed.*
 
 ---
 
@@ -67,21 +62,18 @@ All metrics are per Sprint. From the TM05 Jira project, 2026-12-07.
 | Completed | 5 | 8 | 13 | 24 | 30 | 10 | 14 | 9 | 9 | 6 | 0 | 11 | **139** |
 | Rolled over | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **0** |
 
-| Member | Davis | Abdulrahman | Bleron | Sahaj | Team |
-|---|---|---|---|---|---|
-| Completed | 81 | 22 | 20 | 18 | **141** |
-| Rolled over | 0 | 0 | 0 | 0 | **0** |
-
-- **Sprint 11 is zero because no Sprint 11 was opened.** The board ran eleven sprints,
-  numbered 1–10 and 12; the 18 Nov – 2 Dec window was the Thanksgiving break. The averages
-  above divide by twelve slots including the empty one. Over the eleven sprints that ran,
-  the average completed is 12.82.
+- **Sprint 11 is zero because no Sprint 11 was opened** — the 18 Nov – 2 Dec window was the
+  Thanksgiving break. The averages divide by twelve slots including the empty one; over the
+  eleven sprints that ran, the average completed is 12.82.
 - **139 + 2 = 141.** TM05-1 and TM05-41 are Done but sit in no sprint: the Jira setup
   before Sprint 1 opened, and a tooling fix.
 - **Rolled over is zero because of how we closed sprints.** No story carries two sprint
-  values in its Jira sprint field, which is the trace a rollover leaves. Unfinished work
-  was closed at what was done and re-cut as a new story rather than dragged forward. The
-  slippage shows instead in the sprint counts, which swing from 30 down to 6.
+  values in its Jira sprint field, the trace a rollover leaves. Unfinished work was closed
+  at what was done and re-cut as a new story. The slippage shows instead in the counts,
+  which swing from 30 down to 6.
+- **The curve tracks the schedule.** Sprints 4–5 are the pipeline, schema and scoring
+  engine landing together; the fall to 6 in Sprint 10 is the shift from features to the
+  terrain work, the demo and the report.
 
 ---
 
@@ -94,23 +86,9 @@ All metrics are for the entire team combined. From the Jira worklog API, 2026-12
 | Total Logged | **206.95** |
 | Average hours per Sprint | **17.25** |
 
-| Sprint | Davis | Bleron | Abdulrahman | Sahaj | Team |
-|---|---|---|---|---|---|
-| 1 | 5.92 | 3.00 | 4.00 | 4.00 | 16.92 |
-| 2 | 9.50 | 3.00 | 4.50 | 2.00 | 19.00 |
-| 3 | 11.00 | 4.00 | 4.00 | 3.50 | 22.50 |
-| 4 | 8.25 | 2.00 | 5.50 | 3.50 | 19.25 |
-| 5 | 6.92 | 4.00 | 7.00 | 2.00 | 19.92 |
-| 6 | 5.83 | 2.03 | 6.00 | 5.00 | 18.87 |
-| 7 | 6.00 | 2.00 | 5.00 | 2.00 | 15.00 |
-| 8 | 5.00 | 2.00 | 5.00 | 3.50 | 15.50 |
-| 9 | 5.00 | 4.00 | 6.00 | 3.50 | 18.50 |
-| 10 | 5.00 | 2.00 | 3.00 | 2.50 | 12.50 |
-| 11 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
-| 12 | 14.00 | 4.00 | 5.50 | 5.50 | 29.00 |
-| **Total** | **82.42** | **32.03** | **55.50** | **37.00** | **206.95** |
-| **Average per sprint** | **6.87** | **2.67** | **4.62** | **3.08** | **17.25** |
+| Sprint | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | Total |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Hours | 16.92 | 19.00 | 22.50 | 19.25 | 19.92 | 18.87 | 15.00 | 15.50 | 18.50 | 12.50 | 0.00 | 29.00 | **206.95** |
 
-Heaviest at both ends: Sprints 2–3 are the schema and the pipeline framework, Sprint 12 is
-the demo environment, the poster and this report. Sprint 11 is the break, with no sprint
-open and nothing logged.
+Each member's own hours are in their section (2.1.2, 2.2.2, 2.3.2, 2.4.2) and sum to this
+total. Sprint 11 is the break, with no sprint open and nothing logged.

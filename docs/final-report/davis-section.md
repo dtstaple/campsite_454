@@ -52,11 +52,8 @@ Hours as logged in Jira (worklog API, 2026-12-07).
 **`backend/pipeline/aoi.py` — `AreaOfInterest`, a frozen value object that validates
 itself.**
 
-Every ingestion run is scoped to an area of interest. The class holds a bounding box, and
-a malformed box is the kind of bug that does not crash: it silently returns no features,
-or the wrong ones. So the box is checked at construction, the object is immutable
-afterwards, and the coordinate reference system is a class constant rather than a field
-anyone can set.
+A malformed bounding box does not crash, it silently returns the wrong features. So the
+box is validated at construction and the object is immutable after it.
 
 ```python
 @dataclass(frozen=True)
@@ -104,24 +101,19 @@ class AreaOfInterest:
         return self.bbox[0]
 ```
 
-What makes this encapsulation rather than a plain record:
+Why this is encapsulation:
 
-- **`frozen=True`.** Nothing outside the class can reassign `bbox` after construction, so
-  the validation in `__post_init__` is not a one-time courtesy that later code can undo.
-  An area that exists is an area that passed its checks.
-- **The invariants live with the data.** Callers do not check bbox order; the type does.
-  Four separate adapters read areas of interest and none of them repeats these rules.
-- **`SRID` is a class constant, not a field.** The module docstring says why: making the
-  projection configurable would put projection variance in two places (here and in each
-  adapter's `source_srid`), and a typo would then skew every spatial query silently
-  instead of failing loudly. Hiding a decision is a legitimate use of encapsulation.
-- **Reading goes through properties.** `min_lon` and its siblings expose the corners
-  without exposing the tuple's index order to callers.
+- **`frozen=True`** — no caller can reassign `bbox`, so the checks in `__post_init__`
+  cannot be undone later. An area that exists passed them.
+- **The invariants live with the data** — nine adapters read areas of interest and none
+  repeats the bbox rules.
+- **`SRID` is a class constant, not a field** — the projection is hidden rather than
+  configurable, so a typo cannot skew every spatial query silently.
+- **Properties expose the corners**, not the tuple's index order.
 
 **`backend/scoring/factors.py` — `FactorResult` and the protected `result()` helper.**
 
-Each scoring factor returns the same shaped answer. Subclasses never build that answer by
-hand; they call the base class's `result()`, which is where clamping happens.
+Subclasses never build a result by hand; they call the base class's `result()`.
 
 ```python
 @dataclass
@@ -148,10 +140,9 @@ class Factor:
         )
 ```
 
-The clamp to 0–100 is written once, in the base class, and every one of the nine registered factor
-classes inherits it. A subclass cannot emit 130 by accident, and no subclass has to
-remember the range. The `key` and `label` are filled in from the subclass's own class
-attributes, so a factor cannot mislabel its own result either.
+The clamp to 0–100 is written once and inherited by all nine factor classes, so none can
+emit 130 by accident. `key` and `label` come from the subclass's own attributes, so a
+factor cannot mislabel its result either.
 
 ---
 
@@ -160,11 +151,9 @@ attributes, so a factor cannot mislabel its own result either.
 **`backend/pipeline/adapters/base.py` — `SourceAdapter`, an abstract base class that
 defines the contract for every data source.**
 
-CampSite ingests nine registered adapters across four outside services: federal recreation areas (RIDB), OpenStreetMap
-trails, campsites, landmarks and routes, USGS water, and protected-area boundaries. They
-arrive over different protocols, in different projections, with different pagination. The
-abstraction is that none of that reaches the rest of the system. A source is three steps,
-and only two of them are ever written by hand.
+Nine adapters pull from four outside services, over different protocols, in different
+projections, with different pagination. None of that reaches the rest of the system: a
+source is three steps, and only two are ever written by hand.
 
 ```python
 class SourceAdapter(ABC):
@@ -205,10 +194,9 @@ class SourceAdapter(ABC):
         """
 ```
 
-`fetch` and `normalize` are marked `@abstractmethod`, so Python refuses to instantiate an
-adapter that has not written them. Everything else — provenance, reprojection, geometry
-repair, batching, idempotent upsert — is implemented once on the base class, in the
-template method `run()`:
+`@abstractmethod` means Python refuses to instantiate an adapter that has not written
+them. Everything else — provenance, reprojection, geometry repair, batching, idempotent
+upsert — is implemented once in the template method `run()`:
 
 ```python
     def run(self, aoi: AreaOfInterest) -> IngestRun:
@@ -239,16 +227,14 @@ template method `run()`:
         run.status = IngestRun.Status.PARTIAL if skipped else IngestRun.Status.SUCCESS
 ```
 
-This is the Template Method pattern. `run()` fixes the order of the algorithm and owns
-every shared concern; the subclass supplies the two steps that genuinely differ. The
-practical test of the abstraction is that adding a source requires no edit to this file,
-the registry, or the management command, and 2.1.5 shows the test that proves it.
+Template Method: `run()` fixes the order and owns every shared concern, the subclass
+supplies the two steps that differ. Adding a source needs no edit to this file, the
+registry or the management command — 2.1.5 is the test that proves it.
 
 **A second abstraction: the distance layer, `backend/geodata/distance.py`.**
 
-Scoring asks "how far is the nearest stream?" It should not have to know about
-projections, KNN operators or spatial indexes. Four small functions hide all of it behind
-an answer in metres:
+Scoring asks "how far is the nearest stream?" and should not know about projections, KNN
+operators or spatial indexes. Four functions hide all of it behind an answer in metres:
 
 ```python
 def nearest(queryset: QuerySet, lon: float, lat: float):
@@ -261,11 +247,10 @@ def nearest(queryset: QuerySet, lon: float, lat: float):
     )
 ```
 
-The caller passes a queryset and a coordinate and gets a feature with `distance_m` on it.
-That the measurement happens on a projected column, that the ordering uses the `<->`
-operator so PostgreSQL can walk the GiST index outward instead of scanning every row, and
-that the query point is projected by the database rather than in Python, are all details
-the scoring code never sees.
+The caller passes a queryset and a coordinate and gets back a feature with `distance_m`.
+That it measures on a projected column, orders with the `<->` operator so PostgreSQL walks
+the GiST index outward rather than scanning every row, and projects the query point in the
+database rather than in Python, are details the scoring code never sees.
 
 ---
 
@@ -274,14 +259,12 @@ the scoring code never sees.
 **`backend/pipeline/adapters/nhd.py` — a three-level hierarchy with a shared
 intermediate class.**
 
-USGS hydrography comes in two layers: flowlines (streams and rivers, lines) and
-waterbodies (lakes, ponds and wetlands, polygons). Both go to the same model, over the
-same ArcGIS service, with the same paging and the same record shape. They differ in
-exactly two decisions: which feature type a record is, and whether the water runs year
-round.
+USGS hydrography comes in two layers, flowlines and waterbodies. Both write to the same
+model over the same service with the same paging, and differ in exactly two decisions:
+which feature type a record is, and whether the water runs year round.
 
-Level 2 is an abstract intermediate class. It is not registered, so the pipeline never
-sees it as a source:
+**Level 2**, an abstract intermediate class, not registered so the pipeline never sees it
+as a source:
 
 ```python
 class NhdAdapter(SourceAdapter):
@@ -318,8 +301,8 @@ class NhdAdapter(SourceAdapter):
         raise NotImplementedError
 ```
 
-Level 3 is the two concrete adapters. Each sets the two class attributes that pick its
-layer and overrides the two hook methods:
+**Level 3**, the two concrete adapters: each sets the attributes that pick its layer and
+overrides the two hook methods.
 
 ```python
 @register
@@ -361,17 +344,14 @@ class NhdWaterbodiesAdapter(NhdAdapter):
         return WATERBODY_PERENNIAL.get(self.fcode_of(properties))
 ```
 
-Three levels, each earning its place:
-
 | Level | Class | What it contributes |
 |---|---|---|
 | 1 | `SourceAdapter` | Provenance, reprojection, geometry repair, batching, upsert — shared by all nine adapters |
 | 2 | `NhdAdapter` | The ArcGIS client, paging, tiling, the record shape and the ID rule — shared by the two NHD layers |
 | 3 | `NhdFlowlinesAdapter`, `NhdWaterbodiesAdapter` | Which layer, which filter, and the two classification decisions |
 
-Inheritance also extends the base class rather than replacing it. `run_parameters()`
-calls up to its parent and adds to the result, so the provenance record carries both the
-framework's fields and the NHD-specific ones:
+Overrides extend the base class rather than replace it. `run_parameters()` calls its
+parent and adds to the result, so provenance carries both sets of fields:
 
 ```python
     def run_parameters(self, aoi: AreaOfInterest) -> dict:
@@ -385,8 +365,8 @@ framework's fields and the NHD-specific ones:
         return parameters
 ```
 
-The same pattern appears in scoring, where `TerrainFactor` sits between `Factor` and the
-three factors that read terrain facts, and supplies the lookup all three share:
+The same shape appears in scoring: `TerrainFactor` sits between `Factor` and the three
+factors that read terrain facts, holding the lookup all three share.
 
 ```python
 class TerrainFactor(Factor):
@@ -410,10 +390,9 @@ class TerrainFactor(Factor):
         raise NotImplementedError
 ```
 
-`DrainageFactor`, `ShelterFactor` and `ViewFactor` each implement `from_facts()` and
-nothing else. `DrainageFactor` additionally overrides `evaluate()`, because a point with
-no campsite facts can still fall inside a mapped pooling-risk zone — an override that
-extends the inherited behaviour instead of discarding it.
+`DrainageFactor`, `ShelterFactor` and `ViewFactor` implement `from_facts()` and nothing
+else. `DrainageFactor` also overrides `evaluate()`, because a point with no campsite facts
+can still sit inside a mapped pooling-risk zone.
 
 ---
 
@@ -422,10 +401,9 @@ extends the inherited behaviour instead of discarding it.
 **`backend/scoring/engine.py` — the engine scores a location without knowing what any
 factor is.**
 
-Nine registered factor classes measure completely different things: distance to water, terrain
-slope, trail access, land cover, legal camping status, weather, drainage, shelter, view.
-Some query PostGIS, some read a cached raster analysis, some call a live weather API. The
-engine treats them identically:
+Nine factor classes measure different things — water, slope, trail access, land cover,
+legality, weather, drainage, shelter, view — and reach them different ways: PostGIS
+queries, a cached raster analysis, a live weather API. The engine treats them identically:
 
 ```python
 def build_factors(config: ScoringConfig, stored_only: bool = False):
@@ -444,11 +422,10 @@ def score_location(lon, lat, config=None, stored_only=False, evaluated=None) -> 
     return combine(results, config, lon, lat)
 ```
 
-`factor.evaluate(lon, lat)` is the polymorphic call. The list holds instances of eleven
-different classes; Python dispatches each call to that object's own override, and the
-engine has no branch, no type test and no `isinstance` anywhere. Every implementation
-returns a `FactorResult`, so `combine()` can weight and sum them without caring which is
-which:
+`factor.evaluate(lon, lat)` is the polymorphic call: nine different classes in one list,
+each dispatched to its own override, with no branch, no type test and no `isinstance` in
+the engine. All return a `FactorResult`, so `combine()` weights and sums them without
+knowing which is which:
 
 ```python
     for r in results:
@@ -458,16 +435,14 @@ which:
         total += contribution
 ```
 
-Two consequences matter for the product:
-
 - **Which factors run is configuration, not code.** `build_factors()` reads
-  `config.weights`, so the shipped weights file decides the set. A user who reweights the
-  factors in their profile changes the list that this loop iterates.
-- **Adding a factor touches no existing code.** A new class with a `key`, a `label` and an
-  `evaluate()`, plus the `@register` decorator, appears in `FACTORS` and is scored. That is
-  how the three terrain factors were added in Sprint 8 without the engine changing.
+  `config.weights`, so a user reweighting factors in their profile changes the list this
+  loop iterates.
+- **Adding a factor touches no existing code.** A class with a `key`, a `label`, an
+  `evaluate()` and `@register` appears in `FACTORS` and is scored — which is how the three
+  terrain factors landed in Sprint 8 without the engine changing.
 
-The registry that makes this work is four lines:
+The registry is four lines:
 
 ```python
 FACTORS: dict[str, type[Factor]] = {}
@@ -478,23 +453,21 @@ def register(cls: type[Factor]) -> type[Factor]:
     return cls
 ```
 
-The ingestion pipeline uses the same shape: `@register` on an adapter class puts it in the
-adapter registry, the management command looks a name up there, and calls `run()` on
-whatever it finds. One call site, nine implementations.
+The pipeline uses the same shape: `@register` puts an adapter in its registry and the
+management command calls `run()` on whatever it finds there. One call site, nine
+implementations.
 
 ---
 
 ## 2.1.4 Coding Standards
 
-The team's full standard is `docs/coding-conventions.md`. These are four places where I
-applied it, each from a different file.
+Full standard: `docs/coding-conventions.md`. Four examples from four files.
 
 **1. Metres, never degrees — and the unit in the name (`backend/geodata/distance.py`).**
 
-Geometry is stored in EPSG:4326, where `.length`, `.area` and `ST_Distance` return
-*degrees*, a unit whose size changes with latitude. A distance in degrees is not a
-rounding error, it is a wrong answer. The convention is that measurement happens on the
-projected `geom_m` column and that every variable carrying a distance says its unit:
+Geometry is stored in EPSG:4326, where `ST_Distance` returns *degrees*, a unit whose size
+changes with latitude — a wrong answer, not a rounding error. Measurement happens on the
+projected `geom_m` column, and every variable carrying a distance names its unit:
 
 ```python
 def nearest_distance_m(queryset: QuerySet, lon: float, lat: float) -> float | None:
@@ -513,9 +486,8 @@ def within(queryset: QuerySet, lon: float, lat: float, metres: float) -> QuerySe
     )
 ```
 
-`distance_m`, `nearest_distance_m`, `max_search_m`, `ideal_m`, `half_distance_m`: the
-suffix is not decoration. It is how a reviewer sees a unit mismatch in a diff without
-opening the other file.
+`distance_m`, `max_search_m`, `ideal_m`, `half_distance_m`: the suffix is how a reviewer
+catches a unit mismatch in a diff without opening the other file.
 
 **2. Comments explain why, not what (`backend/geodata/distance.py`).**
 
@@ -531,14 +503,12 @@ def metric_point(lon: float, lat: float) -> Transform:
     """
 ```
 
-Nothing here restates the code. It records a measurement (0.26 m), the reason the obvious
-alternative is wrong, and the performance consequence — the three things a future reader
-cannot recover from the source.
+Nothing restates the code. It records a measurement, why the obvious alternative is
+wrong, and the performance consequence — what a reader cannot recover from the source.
 
 **3. Fail loudly, with the fix in the message (`backend/pipeline/adapters/base.py`).**
 
-An error message that only says what went wrong makes the reader go hunting. The
-convention is to name both types and say what to change:
+Name both types and say what to change, so the reader does not go hunting:
 
 ```python
         raise GeometryTypeMismatch(
@@ -548,9 +518,8 @@ convention is to name both types and say what to change:
         )
 ```
 
-The same rule applies where a silent default would be worse than a crash. An unmapped NHD
-feature code raises rather than falling back to "other", because a wrong water
-classification feeds the score and nobody would ever notice it:
+And raise where a silent default would be worse than a crash: an unmapped NHD code feeds
+a wrong water classification into the score that nobody would notice.
 
 ```python
             raise UnknownFeatureCode(
@@ -584,13 +553,11 @@ _EXTRACT_TYPE = {
 }
 ```
 
-The leading underscore on `_EXTRACT_TYPE` marks it as internal to the module, and
-`DEFAULT_BATCH_SIZE` is a class-attribute default an adapter can override rather than a
-number buried in a loop.
+The underscore marks `_EXTRACT_TYPE` as module-internal; `DEFAULT_BATCH_SIZE` is a
+class-attribute default an adapter can override rather than a number buried in a loop.
 
-**Enforcement.** None of this is on the honour system. `ruff check` and `ruff format
---check` run on every push and every pull request through GitHub Actions, alongside
-`pytest`, and `main` is a protected branch that refuses a merge while either job is red.
+**Enforcement.** `ruff check`, `ruff format --check` and `pytest` run on every push and
+pull request in GitHub Actions, and `main` refuses a merge while either job is red.
 
 ---
 
@@ -599,9 +566,8 @@ number buried in a loop.
 **(a) The abstraction itself, under test (`tests/test_pipeline_adapters.py` → tests
 `backend/pipeline/adapters/base.py`, shown in 2.1.3.2).**
 
-The claim in 2.1.3.2 is that a new source can be added without editing the framework. A test
-can prove that rather than assert it: define a throwaway adapter inside the test file, and
-run it end to end.
+2.1.3.2 claims a new source can be added without editing the framework. This proves it:
+a throwaway adapter defined inside the test file, run end to end.
 
 ```python
 class FakeCampsiteAdapter(SourceAdapter):
@@ -650,13 +616,12 @@ def test_a_new_adapter_runs_end_to_end_with_no_framework_changes(clean_registry)
     assert site.last_run_id == run.pk
 ```
 
-If this test ever requires an edit to `base.py`, `registry.py` or `ingest.py`, the
-abstraction has broken. The provenance assertions cover the template method: the status,
-the record count and the stamped `last_run` are all written by `run()`, not by the
-adapter.
+If this ever needs an edit to the framework, the abstraction has broken. The provenance
+assertions cover the template method: status, record count and `last_run` are written by
+`run()`, not by the adapter.
 
-The idempotency promise gets its own test, because an ingest that duplicates rows on a
-second run is the failure mode that quietly doubles a dataset:
+Idempotency gets its own test, since an ingest that duplicates rows on a second run
+quietly doubles a dataset:
 
 ```python
 def test_running_twice_updates_rows_instead_of_duplicating(clean_registry):
@@ -677,9 +642,9 @@ def test_running_twice_updates_rows_instead_of_duplicating(clean_registry):
 (`tests/test_geodata_distance.py` → tests `backend/geodata/distance.py`, shown in 2.1.3.2
 and 2.1.4).**
 
-A projection test that checks the projection against itself proves nothing. These tests
-compare the projected answer to a geodesic distance computed separately by PostGIS on
-`geography`, which is a different code path:
+A projection test that checks the projection against itself proves nothing, so these
+compare against a geodesic distance computed by PostGIS on `geography`, a different code
+path:
 
 ```python
 def geodesic_m(a: Point, b) -> float:
@@ -709,16 +674,15 @@ def test_geom_m_follows_geom_when_it_changes():
     assert water.geom_m.distance(db_metric(water.geom)) < 0.001
 ```
 
-The second test exists because `geom_m` is a generated column. A generated column that
-goes stale when its source changes would give correct answers in testing and wrong answers
-in production, where rows get updated by re-ingests.
+The second test exists because `geom_m` is a generated column: one that goes stale when
+its source changes is right in testing and wrong in production, where re-ingests update
+rows.
 
 **(c) The scoring curve, with no database at all (`tests/test_scoring.py` → tests
 `backend/scoring/curves.py`).**
 
-The water factor does not score "nearer is better". Camping on the bank is worse than
-camping sixty metres away: flooding, insects, and in most jurisdictions it is illegal. That
-shape is a pure function, so it is tested as one, with no database and no fixtures:
+The water factor is not "nearer is better" — camping on the bank is worse than sixty
+metres away. That shape is a pure function, so it is tested as one, with no database:
 
 ```python
 class TestPeakCurve:
@@ -746,15 +710,15 @@ class TestPeakCurve:
             peak_curve(-1, **self.params)
 ```
 
-`test_falls_off_on_both_sides` checks the property rather than four more numbers: the curve
-rises to the ideal and decays after it, whatever the exact values.
+`test_falls_off_on_both_sides` checks the property rather than four more numbers: rises
+to the ideal, decays after it, whatever the exact values.
 
 **(d) A factor subclass, through the interface the engine uses (`tests/test_scoring.py` →
 tests `WaterFactor` in `backend/scoring/factors.py`, shown in 2.1.3.1 and 2.1.3.4).**
 
-These go through `evaluate()`, the same polymorphic entry point the engine calls, and
-check the `FactorResult` it returns — including the explanation text, because an
-unexplainable score is a product failure in this project, not a cosmetic one:
+Through `evaluate()`, the same polymorphic entry point the engine calls, checking the
+`FactorResult` including its explanation text — an unexplainable score is a product
+failure here, not a cosmetic one:
 
 ```python
 @pytest.mark.django_db
@@ -788,7 +752,6 @@ class TestWaterFactor:
         assert result.measurement["distance_m"] is None
 ```
 
-The last one covers the distinction the whole status field exists for: `no_data` means we
-looked and there is no water, which scores zero. That is a different fact from
-`not_available`, which means we could not look, and which drops out of the weighted mean
-instead of scoring zero. Conflating them would push every unanalysed site's score down.
+The last one covers why the status field exists: `no_data` means we looked and there is
+no water, which scores zero; `not_available` means we could not look, and drops out of the
+weighted mean. Conflating them would push every unanalysed site's score down.
