@@ -179,7 +179,11 @@ All the rules for checking the sample data are kept inside one private method of
 ### 2.2.3.2 Abstraction
 
 `choose` is the abstraction: one call that returns an elevation source, so the caller asks
-for elevations and never learns where they came from.
+for elevations and never learns where they came from. The interface is the call signature
+itself — points in, elevations out — and both implementations satisfy it, one as a plain
+function and one as a class with `__call__`. My command classes implement a second
+interface, the one Django's `BaseCommand` defines: `handle()` is the method the base class
+leaves for the subclass to supply, and nothing runs until a subclass supplies it.
 
 ```python
     def __call__(self, points) -> tuple[list[float | None], dict]:
@@ -328,6 +332,14 @@ def test_points_the_mosaic_has_no_data_for_are_asked_of_3dep(terrain_cache):
 ```
 
 MosaicSampler calls self.fallback without knowing what it is. In the real app it is the web service. In one test it is no_3dep, which fails if the network is used. In this test it is a function that records which points were requested. Three different versions answer the same call.
+
+**Overriding and overloading.** The overriding is in 2.2.3.3: `handle()` and
+`add_arguments()` replace the versions Django's `BaseCommand` supplies. Python has no
+overloading in the Java sense, because a second definition of a method simply replaces the
+first, so the same need is met with default arguments. `MosaicSampler.__init__(self, path,
+fallback=fetch_elevations, label="")` is the example: the routing build calls it with the
+path alone, and my tests call it with two or three arguments to swap the fallback in. One
+definition, three valid call shapes.
 
 ## 2.2.4 Coding Standards
 

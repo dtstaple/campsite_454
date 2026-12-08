@@ -145,8 +145,8 @@ factor cannot mislabel its result either.
 defines the contract for every data source.**
 
 Nine adapters pull from four outside services, over different protocols, in different
-projections, with different pagination. None of that reaches the rest of the system: a
-source is three steps, and only two are ever written by hand.
+projections, with different pagination. None of that reaches the rest of the system. Every
+source is the same three steps behind one abstract base class.
 
 ```python
 class SourceAdapter(ABC):
@@ -449,6 +449,15 @@ def register(cls: type[Factor]) -> type[Factor]:
 The pipeline uses the same shape: `@register` puts an adapter in its registry and the
 management command calls `run()` on whatever it finds there. One call site, nine
 implementations.
+
+**Overloading.** Python has no method overloading in the Java sense — a second definition
+replaces the first — so the same job is done with optional parameters, and the engine uses
+them at both ends. `score_location(lon, lat, config=None, stored_only=False,
+evaluated=None)` is called as `score_location(lon, lat)` from the map endpoint, and with
+all five arguments from the batch scorer that already holds a config and some evaluated
+factors. `Factor.result(status, score, measurement, explanation, caps=None)` is likewise
+called with four arguments by eight of the nine factors and with five by the legal factor,
+which is the only one that returns a cap. One definition, several valid call shapes.
 
 ---
 

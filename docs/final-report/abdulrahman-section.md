@@ -143,9 +143,13 @@ user or campsite cleans up its bookmarks (`CASCADE`), so no orphan rows are left
 
 ### 2.3.3.2 Abstraction
 
-My abstraction is by function and by layer: a small public surface that hides a
-calculation the caller should not have to understand. The access classifier is the
-clearest example.
+My abstraction works two ways. The first is the contract Django REST Framework defines
+and I implement: `BaseSerializer.create()` raises `NotImplementedError`, so it is an
+abstract method, and `RegisterSerializer.create()` (pasted under Inheritance) is my
+implementation of it — the view calls `serializer.save()` and never names a user model.
+The second is abstraction by function and by layer: a small public surface that hides a
+calculation the caller should not have to understand. The access classifier is the clearest
+example.
 
 **Example: `site_access()` and `classify()`** (`backend/routing/access.py`)
 
@@ -378,6 +382,14 @@ override shown under Inheritance runs and creates a user with a hashed password.
 `is_valid()` dispatches to my `validate_username` and `validate`. The view also shows a
 security decision: it returns the same 201 whether or not the email is already
 registered, so the endpoint can't be used to discover which emails have accounts.
+
+**Overloading.** Python replaces a method when you define it twice, so there is no
+overloading in the Java sense; optional parameters do the same job. `Access` is the
+example: `trailhead` defaults to `""` and `distance_m`, `gain_m` and `time_s` to `None`,
+so `Access("hard", reason)` is valid for a site with no trailhead in range, while a site
+that was measured is built as `Access("easy", reason, trailhead, distance_m, gain_m,
+time_s)`. One definition, two valid call shapes, and the caller can tell the two cases
+apart because the unmeasured fields stay `None` rather than being filled with zeroes.
 
 ---
 
