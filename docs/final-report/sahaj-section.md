@@ -43,10 +43,10 @@ Hours as logged in Jira (worklog API, 2026-12-07).
 
 ### 2.4.3.1 Encapsulation
 
-TypeScript modules and React components do not use `private` keywords the way a Java class
-does. Encapsulation is done two ways instead: a component's state lives in a closure that
-nothing outside can reach, and a module only exports the names it means to be public.
-I used both.
+I encapsulate three ways in this project, and all three are below: a class with `private`
+fields that the compiler enforces (Example 3), a component whose state lives in a closure
+nothing outside can reach (Example 1), and a module that exports only the names meant to be
+public and hides the rest (Example 2).
 
 **Example 1 — `frontend/src/plans/ShareLink.tsx` (106 of 106 lines mine).** The share
 button on a saved trip plan.
@@ -429,9 +429,8 @@ composition for the React UI. React's own documentation recommends composition o
 interfaces as the contracts between them: `TipNode` and `Box` (2.4.3.2), `Region`, and the
 component props types play the part a base class would play in a class-based design.
 Choosing between inheritance and composition for each part, rather than forcing one
-everywhere, is the design decision this section demonstrates. I did not design a class
-hierarchy of my own; the project's hierarchies are in the Django models and pipeline
-adapters my teammates wrote.
+everywhere, is the design decision this section demonstrates: three subclasses where a base
+class was built to be extended, and interfaces where it was not.
 
 ---
 

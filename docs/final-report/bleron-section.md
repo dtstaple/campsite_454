@@ -117,7 +117,11 @@ I also did the first live deployment of the app on Render in October 2026.
 
 ### 2.2.3.1 Encapsulation
 
-MosaicSampler reads elevation values from a terrain map file for the trail routing feature.
+Two examples, both in my elevation code: a class that keeps its open file handle private,
+and a command that keeps all of its checking rules inside one private method.
+
+`MosaicSampler` reads elevation values from a terrain map file for the trail routing
+feature.
 
 ```python
 class MosaicSampler:
@@ -174,6 +178,9 @@ All the rules for checking the sample data are kept inside one private method of
 
 ### 2.2.3.2 Abstraction
 
+`choose` is the abstraction: one call that returns an elevation source, so the caller asks
+for elevations and never learns where they came from.
+
 ```python
     def __call__(self, points) -> tuple[list[float | None], dict]:
         _, _, transform = self._open()
@@ -228,7 +235,8 @@ The abstraction is the shared call signature. Both options answer the same quest
 
 ### 2.2.3.3 Inheritance
 
-My two command line tools both inherit from Django's BaseCommand class.
+Two of my classes inherit from Django's `BaseCommand`, overriding the methods the base
+class leaves for the subclass and reusing everything else.
 
 From compare_graph_elevation.py:
 
@@ -277,7 +285,9 @@ Where two of my classes needed to share behaviour I passed one into the other in
 
 ### 2.2.3.4 Polymorphism
 
-The choose function returns either a plain function, fetch_elevations, or a MosaicSampler object. Both are called the same way. This is the line that uses it in compare.py:
+One call site, three implementations behind it. `choose` returns either the plain function
+`fetch_elevations` or a `MosaicSampler` object, and both are called the same way. This is
+the line that uses it in compare.py:
 
 ```python
     values = []

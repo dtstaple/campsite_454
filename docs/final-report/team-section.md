@@ -48,10 +48,7 @@ from meeting the same use cases against real data.
 
 ## 1.2 Story Metrics
 
-All metrics are per Sprint. From the TM05 Jira project, 2026-12-07. No Sprint 11 was
-opened, as 18 Nov – 2 Dec was the Thanksgiving break, so the averages divide by twelve
-slots including the empty one. The total of 141 includes two stories finished before
-Sprint 1 opened, which belong to no sprint.
+All metrics are per Sprint. From the TM05 Jira project, 2026-12-07.
 
 | | |
 |---|---|
@@ -64,6 +61,28 @@ Sprint 1 opened, which belong to no sprint.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Completed | 5 | 8 | 13 | 24 | 30 | 10 | 14 | 9 | 9 | 6 | 0 | 11 | **139** |
 | Rolled over | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **0** |
+| Story points | 16 | 40 | 43 | 92 | 98 | 30 | 49 | 23 | 31 | 25 | 0 | 52 | **499** |
+
+**Totals.** 141 completed: the 139 above plus two finished before Sprint 1 opened, which
+belong to no sprint. 499 story points.
+
+**Averages.** 11.75 stories and 41.6 points per sprint across twelve slots. Sprint 11 is
+empty because no Sprint 11 was opened — 18 Nov – 2 Dec was the Thanksgiving break — so
+across the eleven sprints that actually ran the averages are 12.82 stories and 45.4 points.
+
+**The swings are real differences in output, not differences in story size.** Completed
+stories range from 5 to 30 a sprint, and the points move with them rather than against
+them, so a light sprint is a sprint that absorbed less work, not one that happened to hold
+bigger stories. The shape follows the course calendar more than the backlog. Sprints 4 and
+5 are the peak, when the pipeline, the schema and the scoring engine all landed in the same
+fortnight. The fall to 10 in Sprint 6 is the week of the midterm presentation. Sprints 8
+through 10 sit between 6 and 9 as exams and deadlines in our other courses took the
+evenings. Sprint 11 is the break. Sprint 12 climbs back to 11 stories and 52 points for the
+demo, the poster and this report.
+
+**Rolled over is zero, and that is a measured result rather than an untracked one.** Jira
+records every sprint a story has been in, so a story carried from one sprint to the next
+ends up holding two sprint values. No story in this project holds more than one.
 
 ---
 
@@ -81,3 +100,12 @@ All metrics are for the entire team combined. From the Jira worklog API, 2026-12
 | Hours | 16.92 | 19.00 | 22.50 | 19.25 | 19.92 | 18.87 | 15.00 | 15.50 | 18.50 | 12.50 | 0.00 | 29.00 | **206.95** |
 
 Each member's own hours are in their section (2.1.2, 2.2.2, 2.3.2, 2.4.2).
+
+Across four people and twelve slots this is **4.31 hours per person per sprint**, against
+the four hours a week the course asks for. The hours follow the same calendar as the story
+counts: the heaviest weeks are Sprint 3, when the schema and the ingestion framework were
+being settled and a wrong decision would have been expensive to undo, and Sprint 12, which
+is the demo environment, the poster and this report. The lightest is Sprint 10, the run-up
+to the break. Hours hold up better than story counts in the quiet sprints — Sprint 8
+logged 15.50 hours for 9 stories — because the later work was terrain analysis and routing,
+where most of the time goes into getting one thing right rather than into closing tickets.
