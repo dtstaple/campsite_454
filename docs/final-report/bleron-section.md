@@ -2,75 +2,49 @@
 
 Role: Docker, database infrastructure and deployment.
 
-## 2.2.1 Story metrics
+## 2.2.1 Story Metrics
 
-From Jira, checked December 7, 2026. Subtasks are not counted. None of my stories rolled over into another sprint.
+From Jira, 2026-12-07. Subtasks are not counted. No story of mine rolled over.
 
-Total stories completed: 20
+| | |
+|---|---|
+| Total Stories Complete | **20** |
+| Total Stories Rolled | **0** |
+| Average Stories Complete | **1.67** |
+| Average Stories Rolled | **0.00** |
 
-Total stories rolled over: 0
+| Sprint | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | Total |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Completed | 1 | 2 | 2 | 1 | 4 | 2 | 1 | 1 | 3 | 1 | 0 | 2 | **20** |
+| Rolled over | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **0** |
 
-Average completed per sprint: 1.67
+| Sprint | Stories |
+|---|---|
+| 1 | TM05-9 Dockerized dev database, PostgreSQL 16 + PostGIS 3.4 |
+| 2 | TM05-17 Connect Docker to the DB so it transfers between dev environments; TM05-18 Sprint 2 Report |
+| 3 | TM05-34 Make the sample dataset usable; TM05-35 Tests that check the data is coherent |
+| 4 | TM05-50 Enforce quality gates in CI |
+| 5 | TM05-89 Ingest peaks and trailheads from OSM; TM05-90 Enrich White Mountains campsites; TM05-91 One-command data refresh; TM05-92 Sprint 5 Report |
+| 6 | TM05-112 Midterm presentation documentation slides; TM05-113 Deploy the app |
+| 7 | TM05-122 Show peaks and trailheads on the map |
+| 8 | TM05-149 Reuse cached elevation data for routing graph builds |
+| 9 | TM05-134 Map screen height, landscape and overscroll; TM05-163 Run the terrain pipeline for the White Mountains; TM05-164 Sprint 9 Report |
+| 10 | TM05-173 Add a Western USA pilot region |
+| 11 | None — no Sprint 11 was opened (see 1.2) |
+| 12 | TM05-184 Compile team story metrics and hours; TM05-188 Individual report documents |
 
-Average rolled over per sprint: 0
+## 2.2.2 Hours Logged
 
-Stories completed by sprint:
+| Sprint | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | Total |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Hours | 3.00 | 3.00 | 4.00 | 2.00 | 4.00 | 2.03 | 2.00 | 2.00 | 4.00 | 2.00 | 0.00 | 4.00 | **32.03** |
 
-Sprint 1: TM05-9 Dockerized dev database with PostgreSQL 16 and PostGIS 3.4
+| | |
+|---|---|
+| Total Logged | **32.03** |
+| Average hours per Sprint | **2.67** |
 
-Sprint 2: TM05-17 Connect Docker to DB so transferable between development env, TM05-18 Sprint 2 Report
-
-Sprint 3: TM05-34 Make the sample dataset actually usable, TM05-35 Tests that check the data is coherent
-
-Sprint 4: TM05-50 Enforce quality gates in CI
-
-Sprint 5: TM05-89 Ingest peaks and trailheads from OpenStreetMap, TM05-90 Enrich White Mountains campsites, TM05-91 One-command data refresh, TM05-92 Sprint 5 Report
-
-Sprint 6: TM05-112 Midterm presentation documentation slides, TM05-113 Deploy the app
-
-Sprint 7: TM05-122 Show peaks and trailheads on the map
-
-Sprint 8: TM05-149 Reuse cached elevation data for routing graph builds
-
-Sprint 9: TM05-134 Map screen height, landscape and overscroll, TM05-163 Run the terrain pipeline for the White Mountains, TM05-164 Sprint 9 Report
-
-Sprint 10: TM05-173 Add a Western USA pilot region
-
-Sprint 11: None
-
-Sprint 12: TM05-184 Compile team story metrics and hours logged, TM05-188 Individual report documents
-
-## 2.2.2 Hours logged
-
-Sprint 1: 3.00 hours, 1 commit
-
-Sprint 2: 3.00 hours, 1 commit
-
-Sprint 3: 4.00 hours, 2 commits
-
-Sprint 4: 2.00 hours, 2 commits
-
-Sprint 5: 4.00 hours, 11 commits
-
-Sprint 6: 2.03 hours, 7 commits
-
-Sprint 7: 2.00 hours, 4 commits
-
-Sprint 8: 2.00 hours, 6 commits
-
-Sprint 9: 4.00 hours, 7 commits
-
-Sprint 10: 2.00 hours, 7 commits
-
-Sprint 11: 0.00 hours, 0 commits
-
-Sprint 12: 4.00 hours, 1 commit
-
-Total: 32.03 hours, 49 commits
-
-Average hours per sprint: 32.03 / 12 = 2.67
-
-## 2.2.3 My work: Docker and deployment
+## Overview — Docker and deployment
 
 I set up the Docker infrastructure that runs CampSite. The backend needs a PostGIS database and the GDAL and GEOS libraries, and Docker makes both work the same on every machine.
 
@@ -159,7 +133,9 @@ docs/
 
 I also did the first live deployment of the app on Render in October 2026.
 
-## 2.2.4 Encapsulation
+## 2.2.3 Object-Oriented Programming
+
+### 2.2.3.1 Encapsulation
 
 MosaicSampler reads elevation values from a terrain map file for the trail routing feature.
 
@@ -216,7 +192,7 @@ A second example is the private _check method in my build_sample command.
 
 All the rules for checking the sample data are kept inside one private method of the class instead of being spread around the code.
 
-## 2.2.5 Abstraction
+### 2.2.3.2 Abstraction
 
 ```python
     def __call__(self, points) -> tuple[list[float | None], dict]:
@@ -270,7 +246,7 @@ The rest of the app only needs to ask for the elevations of some points. The cho
 
 I did not write a formal abstract base class. The abstraction here comes from a shared function signature instead. With only two options, a formal base class would have added code without adding much value.
 
-## 2.2.6 Inheritance
+### 2.2.3.3 Inheritance
 
 My two command line tools both inherit from Django's BaseCommand class.
 
@@ -319,7 +295,7 @@ Each subclass overrides the handle method, which is the work the command does, a
 
 My own classes do not inherit from each other because each one had a single job, so I used composition instead, such as passing a fallback function into MosaicSampler.
 
-## 2.2.7 Polymorphism
+### 2.2.3.4 Polymorphism
 
 The choose function returns either a plain function, fetch_elevations, or a MosaicSampler object. Both are called the same way. This is the line that uses it in compare.py:
 
@@ -363,7 +339,7 @@ def test_points_the_mosaic_has_no_data_for_are_asked_of_3dep(terrain_cache):
 
 MosaicSampler calls self.fallback without knowing what it is. In the real app it is the web service. In one test it is no_3dep, which fails if the network is used. In this test it is a function that records which points were requested. Three different versions answer the same call.
 
-## 2.2.8 Coding standards
+## 2.2.4 Coding Standards
 
 The project uses the ruff linter with a 100 character line limit, checked automatically on every push. The standards are type hints, docstrings, units in variable names, and commit messages that start with the Jira key. Examples from five different files:
 
@@ -447,9 +423,9 @@ c508ac5 TM05-9 add docker-compose with PostgreSQL 16 and PostGIS 3.4
 e6ea3a6 TM05-113 collectstatic at build, migrate then gunicorn on $PORT at start
 ```
 
-## 2.2.9 Unit testing
+## 2.2.5 Unit Testing
 
-Tests for MosaicSampler and choose, from section 2.2.4 and 2.2.5. The test map is a flat tilted surface, so every correct elevation is known exactly.
+Tests for MosaicSampler and choose, from section 2.2.3.1 and 2.2.3.2. The test map is a flat tilted surface, so every correct elevation is known exactly.
 
 ```python
 def plane(lon: float, lat: float) -> float:
@@ -498,7 +474,7 @@ def test_an_unknown_mode_is_refused():
 
 The first test checks that the app falls back to the web service when there is no local file. The second checks the elevation math is accurate to 1 cm and that the network is never used. The third checks that a bad input is rejected.
 
-Tests for the build_sample command, from section 2.2.4 and 2.2.6. The network is replaced with a fake so the tests are fast.
+Tests for the build_sample command, from section 2.2.3.1 and 2.2.3.3. The network is replaced with a fake so the tests are fast.
 
 ```python
 @pytest.mark.django_db
@@ -533,7 +509,7 @@ def test_build_sample_refuses_non_empty_database():
 
 Each test covers one case of the private _check method. They check that bad data raises an error and that the saved file is left unchanged.
 
-Tests for the production settings, from section 2.2.8. Each test runs the settings in a fresh Python process with different environment variables.
+Tests for the production settings, from section 2.2.4. Each test runs the settings in a fresh Python process with different environment variables.
 
 ```python
 def test_debug_off_without_secret_key_refuses_to_start():

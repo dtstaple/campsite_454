@@ -7,7 +7,7 @@ repository as it stands on `main`, and `git blame` attributes each quoted line t
 
 ---
 
-## 2.1.1 Story metrics
+## 2.1.1 Story Metrics
 
 From the TM05 Jira project on 2026-12-07. These are stories assigned to me, not counting
 Sprint Report subtasks.
@@ -19,68 +19,35 @@ Sprint Report subtasks.
 | Average Stories Complete | 6.75 |
 | Average Stories Rolled | 0.00 |
 
-| Sprint | Stories completed | Rolled over |
-|---|---|---|
-| 1 | 2 | 0 |
-| 2 | 4 | 0 |
-| 3 | 6 | 0 |
-| 4 | 18 | 0 |
-| 5 | 22 | 0 |
-| 6 | 3 | 0 |
-| 7 | 10 | 0 |
-| 8 | 3 | 0 |
-| 9 | 2 | 0 |
-| 10 | 2 | 0 |
-| 11 | 0 (no Sprint 11 was opened; see 1.2) | 0 |
-| 12 | 7 | 0 |
-| **Total** | **79 in sprints, plus 2 before sprints began** | **0** |
+| Sprint | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | Total |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Completed | 2 | 4 | 6 | 18 | 22 | 3 | 10 | 3 | 2 | 2 | 0 | 7 | **79** |
+| Rolled over | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **0** |
 
-The two extra are TM05-1 and TM05-41, done outside any sprint: the Jira space setup
-before Sprint 1 opened, and a mid-term tooling fix. They are counted in the 81 above.
-
-**On the zero.** No story in this project carries two sprint values in its Jira sprint
-field, which is the trace a rollover leaves, so the recorded rollover count is genuinely
-zero. When work did not finish, we closed what was done and cut a new story for the rest
-rather than dragging the original forward. That keeps each sprint's scope honest, and it
-is why the number is zero rather than untracked.
+79 in sprints plus 2 outside any sprint (TM05-1, the Jira setup before Sprint 1 opened,
+and TM05-41, a tooling fix) = 81. No Sprint 11 was opened; see 1.2. Rolled over is zero
+because no story of mine carries two sprint values in Jira, the trace a rollover leaves.
 
 ---
 
-## 2.1.2 Hours logged
+## 2.1.2 Hours Logged
 
-Hours as logged in Jira (worklog API, pulled 2026-12-07), with my non-merge commits per
-sprint alongside for context.
+Hours as logged in Jira (worklog API, 2026-12-07).
 
-| Sprint | Commits | Hours logged |
-|---|---|---|
-| 1 | 10 | 5.92 |
-| 2 | 17 | 9.50 |
-| 3 | 9 | 11.00 |
-| 4 | 68 | 8.25 |
-| 5 | 47 | 6.92 |
-| 6 | 9 | 5.83 |
-| 7 | 24 | 6.00 |
-| 8 | 7 | 5.00 |
-| 9 | 9 | 5.00 |
-| 10 | 7 | 5.00 |
-| 11 | 2 | 0.00 |
-| 12 | 9 | 14.00 |
-| **Total** | **218** | **82.42** |
+| Sprint | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | Total |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Hours | 5.92 | 9.50 | 11.00 | 8.25 | 6.92 | 5.83 | 6.00 | 5.00 | 5.00 | 5.00 | 0.00 | 14.00 | **82.42** |
 
 | | |
 |---|---|
-| Total Logged | 82.42 |
-| Average hours per Sprint | 6.87 |
-
-Sprints 4 and 5 carry the most commits because that is when the pipeline, the schema and
-the scoring engine all landed; the hours do not spike with them, because a lot of those
-commits were small and mechanical. Sprint 12 is the reverse: 14 hours against 9 commits,
-most of it spent standing up the live demo environment and producing the poster, which
-produced artefacts rather than code.
+| Total Logged | **82.42** |
+| Average hours per Sprint | **6.87** |
 
 ---
 
-## 2.1.3 Encapsulation
+## 2.1.3 Object-Oriented Programming
+
+### 2.1.3.1 Encapsulation
 
 **`backend/pipeline/aoi.py` — `AreaOfInterest`, a frozen value object that validates
 itself.**
@@ -188,7 +155,7 @@ attributes, so a factor cannot mislabel its own result either.
 
 ---
 
-## 2.1.4 Abstraction
+### 2.1.3.2 Abstraction
 
 **`backend/pipeline/adapters/base.py` — `SourceAdapter`, an abstract base class that
 defines the contract for every data source.**
@@ -275,7 +242,7 @@ template method `run()`:
 This is the Template Method pattern. `run()` fixes the order of the algorithm and owns
 every shared concern; the subclass supplies the two steps that genuinely differ. The
 practical test of the abstraction is that adding a source requires no edit to this file,
-the registry, or the management command, and 2.1.8 shows the test that proves it.
+the registry, or the management command, and 2.1.5 shows the test that proves it.
 
 **A second abstraction: the distance layer, `backend/geodata/distance.py`.**
 
@@ -302,7 +269,7 @@ the scoring code never sees.
 
 ---
 
-## 2.1.5 Inheritance
+### 2.1.3.3 Inheritance
 
 **`backend/pipeline/adapters/nhd.py` — a three-level hierarchy with a shared
 intermediate class.**
@@ -450,7 +417,7 @@ extends the inherited behaviour instead of discarding it.
 
 ---
 
-## 2.1.6 Polymorphism
+### 2.1.3.4 Polymorphism
 
 **`backend/scoring/engine.py` — the engine scores a location without knowing what any
 factor is.**
@@ -517,7 +484,7 @@ whatever it finds. One call site, nine implementations.
 
 ---
 
-## 2.1.7 Coding standards
+## 2.1.4 Coding Standards
 
 The team's full standard is `docs/coding-conventions.md`. These are four places where I
 applied it, each from a different file.
@@ -627,12 +594,12 @@ number buried in a loop.
 
 ---
 
-## 2.1.8 Unit testing
+## 2.1.5 Unit Testing
 
 **(a) The abstraction itself, under test (`tests/test_pipeline_adapters.py` → tests
-`backend/pipeline/adapters/base.py`, shown in 2.1.4).**
+`backend/pipeline/adapters/base.py`, shown in 2.1.3.2).**
 
-The claim in 2.1.4 is that a new source can be added without editing the framework. A test
+The claim in 2.1.3.2 is that a new source can be added without editing the framework. A test
 can prove that rather than assert it: define a throwaway adapter inside the test file, and
 run it end to end.
 
@@ -707,8 +674,8 @@ def test_running_twice_updates_rows_instead_of_duplicating(clean_registry):
 ```
 
 **(b) The distance layer against independent ground truth
-(`tests/test_geodata_distance.py` → tests `backend/geodata/distance.py`, shown in 2.1.4
-and 2.1.7).**
+(`tests/test_geodata_distance.py` → tests `backend/geodata/distance.py`, shown in 2.1.3.2
+and 2.1.4).**
 
 A projection test that checks the projection against itself proves nothing. These tests
 compare the projected answer to a geodesic distance computed separately by PostGIS on
@@ -783,7 +750,7 @@ class TestPeakCurve:
 rises to the ideal and decays after it, whatever the exact values.
 
 **(d) A factor subclass, through the interface the engine uses (`tests/test_scoring.py` →
-tests `WaterFactor` in `backend/scoring/factors.py`, shown in 2.1.3 and 2.1.6).**
+tests `WaterFactor` in `backend/scoring/factors.py`, shown in 2.1.3.1 and 2.1.3.4).**
 
 These go through `evaluate()`, the same polymorphic entry point the engine calls, and
 check the `FactorResult` it returns — including the explanation text, because an

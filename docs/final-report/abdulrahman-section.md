@@ -6,18 +6,17 @@ campsite access-difficulty classifier (how hard a site is to reach from the near
 trailhead). Every code sample below is pasted from the project repository as it stands on
 `main`, and every one is code I wrote: `git blame` attributes each quoted line to me.
 
-## 2.3.1 Story metrics
+## 2.3.1 Story Metrics
 
-From the TM05 Jira project as of 2026-12-06. These counts are stories assigned to me. They
-do not include the 12 Sprint Report subtasks (SCRUM 1, SCRUM 2, Sprint Review,
-Retrospective) I completed as Scrum Master in Sprints 3, 7 and 10.
+From the TM05 Jira project, 2026-12-07. Stories assigned to me, not counting the 12 Sprint
+Report subtasks I completed as Scrum Master in Sprints 3, 7 and 10.
 
-| Metric | Value |
+| | |
 |---|---|
-| Total stories completed | 22 |
-| Total stories rolled over | 0 |
-| Average completed per sprint | 1.83 (22 over 12 sprints) |
-| Average rolled per sprint | 0.00 |
+| Total Stories Complete | **22** |
+| Total Stories Rolled | **0** |
+| Average Stories Complete | **1.83** |
+| Average Stories Rolled | **0.00** |
 
 | Sprint | Stories completed | Rolled over |
 |---|---|---|
@@ -34,31 +33,24 @@ Retrospective) I completed as Scrum Master in Sprints 3, 7 and 10.
 | 11 | 0 (no Sprint 11 was opened on the Jira board for 18 Nov – 2 Dec) | 0 |
 | 12 | 1 (TM05-189 Write the individual report section) | 0 |
 
-## 2.3.2 Hours logged
+## 2.3.2 Hours Logged
 
-Hours logged in Jira per sprint, as of 2026-12-07.
+Hours as logged in Jira (worklog API, 2026-12-07).
 
-| Sprint | Commits | Hours logged |
-|---|---|---|
-| 1 | 1 | 4.00 |
-| 2 | 1 | 4.50 |
-| 3 | 1 | 4.00 |
-| 4 | 2 | 5.50 |
-| 5 | 17 | 7.00 |
-| 6 | 5 | 6.00 |
-| 7 | 4 | 5.00 |
-| 8 | 10 | 5.00 |
-| 9 | 7 | 6.00 |
-| 10 | 5 | 3.00 |
-| 11 | 0 | 0.00 |
-| 12 | 1 | 5.50 |
-| **Total** | **54** | **55.50** |
+| Sprint | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | Total |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Hours | 4.00 | 4.50 | 4.00 | 5.50 | 7.00 | 6.00 | 5.00 | 5.00 | 6.00 | 3.00 | 0.00 | 5.50 | **55.50** |
 
-**Average hours per sprint:** 4.63 (55.50 hours over 12 sprints)
+| | |
+|---|---|
+| Total Logged | **55.50** |
+| Average hours per Sprint | **4.63** |
 
 ---
 
-## 2.3.3 Encapsulation
+## 2.3.3 Object-Oriented Programming
+
+### 2.3.3.1 Encapsulation
 
 **Example 1: `NodeIndex`, a spatial lookup that hides its own storage** (`backend/routing/access.py`)
 
@@ -166,7 +158,7 @@ user or campsite cleans up its bookmarks (`CASCADE`), so no orphan rows are left
 
 ---
 
-## 2.3.4 Abstraction
+### 2.3.3.2 Abstraction
 
 I did not write an abstract base class or a formal interface (`abc.ABC`) in this project.
 The project's one abstract hierarchy, the data-pipeline source adapters (`fetch`,
@@ -250,7 +242,7 @@ tests below exercise it without a database.
 
 ---
 
-## 2.3.5 Inheritance
+### 2.3.3.3 Inheritance
 
 **Example: `RegisterSerializer` extends Django REST Framework's `Serializer`** (`backend/accounts/serializers.py`)
 
@@ -299,7 +291,7 @@ constraints.
 
 ---
 
-## 2.3.6 Polymorphism
+### 2.3.3.4 Polymorphism
 
 **Example 1: `to_representation` overrides the parent and extends it with `super()`** (`backend/accounts/serializers.py`)
 
@@ -409,7 +401,7 @@ registered, so the endpoint can't be used to discover which emails have accounts
 
 ---
 
-## 2.3.7 Coding standards
+## 2.3.4 Coding Standards
 
 The project's standards are written down in `docs/coding-conventions.md` and enforced by
 CI on every push:
@@ -546,7 +538,7 @@ arrange / act / assert, separated by blank lines.
 
 ---
 
-## 2.3.8 Unit testing
+## 2.3.5 Unit Testing
 
 All tests run under `pytest` in GitHub Actions on every push and pull request, and a pull
 request cannot merge unless they pass. The most recent CI run on `main` (2026-12-05) passed.

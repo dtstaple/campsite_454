@@ -11,17 +11,16 @@ line with `git blame`.
 
 ---
 
-## 2.4.1 Story metrics
+## 2.4.1 Story Metrics
 
-| Metric | Value |
+Every TM05 story assigned to me in Jira, 2026-12-07.
+
+| | |
 |---|---|
-| Total stories completed | **18** |
-| Total stories rolled over | **0** |
-| Average stories completed per sprint | **1.50** (18 ÷ 12) |
-| Average stories rolled over per sprint | **0.00** (0 ÷ 12) |
-
-These counts cover every TM05 story assigned to me in Jira (pulled 2026-12-06). Here is
-where each one finished:
+| Total Stories Complete | **18** |
+| Total Stories Rolled | **0** |
+| Average Stories Complete | **1.50** |
+| Average Stories Rolled | **0.00** |
 
 | Sprint | Completed | Rolled over | Stories completed |
 |---|---|---|---|
@@ -39,58 +38,27 @@ where each one finished:
 | 12 | 1 | 0 | TM05-190 Write the individual report section |
 | **Total** | **18** | **0** | |
 
-**What the numbers show.**
+Rolled over is zero because none of my 18 stories carries more than one sprint value in
+Jira, which is the trace a rollover leaves. No Sprint 11 was opened; see 1.2.
 
-- **Completed.** Fourteen of the 18 are feature stories, three are team duties (the
-  Sprint 4 and Sprint 8 reports, and the midterm retrospective slides), and one is this
-  report. The work was spread over the term rather than bunched: 11 of the 12 sprints
-  closed at least one of my stories, and no sprint closed more than three. The busiest sprints (4, 6 and 8, three
-  stories each) were sprints where I also had a team duty alongside my feature work.
-- **Rolled over: zero.** Jira records every sprint a story was in, so a rollover leaves
-  two or more sprints in that field. None of my 18 stories has more than one: each was
-  finished in the sprint it was planned in. The zero is a recorded result, not a
-  missing number.
-- **Averages.** 1.50 stories completed per sprint over 12 sprints, and 0.00 rolled over.
-  Counting only the 11 sprints where I closed a story, it is 1.64 per sprint. Together
-  these show a steady, predictable pace: each of my 18 stories was finished in the sprint
-  it was planned in.
+## 2.4.2 Hours Logged
 
-## 2.4.2 Hours logged
+Hours as logged in Jira (worklog API, 2026-12-07).
 
-Hours as logged in Jira (worklog API, pulled 2026-12-07),
-with my commits per sprint alongside for context.
+| Sprint | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | Total |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Hours | 4.00 | 2.00 | 3.50 | 3.50 | 2.00 | 5.00 | 2.00 | 3.50 | 3.50 | 2.50 | 0.00 | 5.50 | **37.00** |
 
-| Sprint | Commits | Hours logged |
-|---|---|---|
-| 1 | 1 | 4.00 |
-| 2 | 1 | 2.00 |
-| 3 | 3 | 3.50 |
-| 4 | 8 | 3.50 |
-| 5 | 2 | 2.00 |
-| 6 | 5 | 5.00 |
-| 7 | 3 | 2.00 |
-| 8 | 7 | 3.50 |
-| 9 | 8 | 3.50 |
-| 10 | 4 | 2.50 |
-| 11 | 0 | 0.00 |
-| 12 | 1 | 5.50 |
-| **Total** | **43** | **37.00** |
-
-**Total hours logged:** **37.00 hours** across 12 sprints.
-
-**Average hours per sprint:** 37.00 ÷ 12 sprints = **3.08 hours**
-
-**What the numbers show.** My hours were steady rather than concentrated: every sprint
-from 1 to 10 has between 2.00 and 5.00 hours logged, with the most in Sprint 6 (5.00
-hours, when I completed three stories including the midterm retrospective slides). That
-consistency matches the story metrics in 2.4.1: work spread evenly across the term, with
-nothing rolled over. Commits and hours do not track each other closely: Sprints 4 and 9
-each had 8 commits with 3.50 hours logged, while Sprint 1 had a single commit with 4.00
-hours. A commit count measures how the work was split up, not how long it took.
+| | |
+|---|---|
+| Total Logged | **37.00** |
+| Average hours per Sprint | **3.08** |
 
 ---
 
-## 2.4.3 Encapsulation
+## 2.4.3 Object-Oriented Programming
+
+### 2.4.3.1 Encapsulation
 
 TypeScript modules and React components do not use `private` keywords the way a Java class
 does. Encapsulation is done two ways instead: a component's state lives in a closure that
@@ -267,11 +235,11 @@ methods from its touch handlers:
 It cannot put the press into an impossible state, such as "due" with no finger down,
 because it has no access to the fields. Keeping the state private also made the class easy
 to test, because the test passes in the time (`now`) instead of waiting for a real clock
-(see 2.4.8(d)).
+(see 2.4.5(d)).
 
 ---
 
-## 2.4.4 Abstraction
+### 2.4.3.2 Abstraction
 
 **Example 1 — `frontend/src/input/touch.ts` (87 of 87 lines mine).** On a phone there is no
 hover, so tapping something with a tooltip should show the tooltip, but tapping a button
@@ -333,8 +301,8 @@ export function placeTip(
 the thing is a control, whether it is disabled, and a rectangle. Everything else about the
 browser is left out — elements, `getAttribute`, SVG `<title>` children, `getBoundingClientRect`.
 Because of that, `tipFor` and `placeTip` are pure functions that can be unit tested in
-Node with no browser (see 2.4.8). The component that touches the real DOM turns each element
-into a `TipNode` and hands it over (shown in 2.4.6).
+Node with no browser (see 2.4.5). The component that touches the real DOM turns each element
+into a `TipNode` and hands it over (shown in 2.4.3.4).
 
 **Example 2 — `frontend/src/regions.ts` (the functions below are mine).** The region
 shortcuts ("Adirondacks", "White Mountains") have to move the map camera.
@@ -381,7 +349,7 @@ function changes.
 
 ---
 
-## 2.4.5 Inheritance
+### 2.4.3.3 Inheritance
 
 My code uses inheritance in both languages of the project: a TypeScript subclass of the
 built-in `Error` class, a Python subclass of Django's `Migration` class, and the DOM's
@@ -438,7 +406,7 @@ Because `ViewshedError` **is an** `Error`, it can be thrown, caught and rejected
 `Error` can, and it carries a `message` without my writing one. Because it is also its own
 type, `instanceof ViewshedError` tells the component that the message was written for the
 user and can be shown as it is. Anything else that was thrown (a programming error, say)
-is not a `ViewshedError`, so it is shown in its raw form through `String(error)`. The unit test in 2.4.8(d) checks that a server failure
+is not a `ViewshedError`, so it is shown in its raw form through `String(error)`. The unit test in 2.4.5(d) checks that a server failure
 really arrives as a `ViewshedError`.
 
 **Example 2 — a Django migration, `backend/planning/migrations/0007_trip_plan_share_token.py`
@@ -471,9 +439,9 @@ or reverses it, is inherited from Django's `Migration` base class. The subclass 
 column). When Django migrates the database, the inherited methods read those attributes
 from my subclass. This is inheritance used as intended: reuse all of the parent's
 behaviour and specialise it with data. (The same override is discussed under
-polymorphism in 2.4.6.)
+polymorphism in 2.4.3.4.)
 
-**Example 3 — using the DOM's class hierarchy.** In 2.4.6, `describe()` and `titleOf()`
+**Example 3 — using the DOM's class hierarchy.** In 2.4.3.4, `describe()` and `titleOf()`
 accept any DOM `Element` and work the same on an `HTMLButtonElement`, an
 `HTMLAnchorElement` or an `SVGElement`. All of those inherit `getAttribute` and `matches`
 from `Element`. `titleOf` checks `instanceof SVGElement` to handle the one subclass that
@@ -483,7 +451,7 @@ stores its tooltip differently.
 framework provides a base class built to be extended (`Error`, Django's `Migration`), and
 composition for the React UI. React's own documentation recommends composition over
 `class X extends Component`, so the UI is built from small components and functions with
-interfaces as the contracts between them: `TipNode` and `Box` (2.4.4), `Region`, and the
+interfaces as the contracts between them: `TipNode` and `Box` (2.4.3.2), `Region`, and the
 component props types play the part a base class would play in a class-based design.
 Choosing between inheritance and composition for each part, rather than forcing one
 everywhere, is the design decision this section demonstrates. I did not design a class
@@ -492,7 +460,7 @@ adapters my teammates wrote.
 
 ---
 
-## 2.4.6 Polymorphism
+### 2.4.3.4 Polymorphism
 
 **Example 1 — `frontend/src/input/TouchTips.tsx` (102 of 102 lines mine).** One call site
 handles every kind of element a finger can land on:
@@ -536,7 +504,7 @@ inside a `<button>` inside a `<div>`, or an SVG `<rect>` in the elevation chart 
 each concrete element type answers for itself. This is subtype polymorphism through the DOM's
 `Element` hierarchy. The one real difference in behaviour, SVG keeping its tooltip in a
 `<title>` child, is handled with `instanceof SVGElement`. Then all the different element
-types become one `TipNode` type, which `tipFor` (2.4.4) handles the same way for all of them.
+types become one `TipNode` type, which `tipFor` (2.4.3.2) handles the same way for all of them.
 
 **Example 2 — `frontend/src/map/popups.ts`.** One function takes any clickable map layer and
 sends it to the right renderer:
@@ -586,10 +554,10 @@ function waterPopup(properties: Properties): string {
 }
 ```
 
-**Example 3 — overriding: the migration from 2.4.5.** Django's `Migration` base class
+**Example 3 — overriding: the migration from 2.4.3.3.** Django's `Migration` base class
 declares `dependencies` and `operations` as empty lists, and its own inherited methods
 loop over `self.operations` to change the database. My subclass in
-`0007_trip_plan_share_token.py` (the whole 15-line file is shown in 2.4.5, Example 2)
+`0007_trip_plan_share_token.py` (the whole 15-line file is shown in 2.4.3.3, Example 2)
 **overrides** both attributes, with "run after migration 0006" and "add the
 `share_token` column". Django's migration runner treats every
 migration in the project as a `Migration` and calls the same inherited methods on each.
@@ -600,9 +568,9 @@ method, but the mechanism is the same: the base-class code looks the name up on 
 object and gets the subclass's version.
 
 **Example 4 — substitution: `ViewshedError` wherever an `Error` is expected.** Because
-`ViewshedError` is a subclass of `Error` (2.4.5), it can stand in anywhere an `Error` is
+`ViewshedError` is a subclass of `Error` (2.4.3.3), it can stand in anywhere an `Error` is
 expected: it rejects a `Promise`, it is caught by an ordinary `.catch()`, and Node's
-`assert.rejects` accepts it in the tests (2.4.8(d)). Code written for the general type
+`assert.rejects` accepts it in the tests (2.4.5(d)). Code written for the general type
 works unchanged with the specific one, and only the one place that needs to know asks
 `error instanceof ViewshedError`. That is the substitution principle behind subtype
 polymorphism.
@@ -613,10 +581,10 @@ signatures but only one function body. The idiomatic way to give one function se
 call forms in both languages is optional and default parameters, and that is what I
 used:
 
-- `LongPress.start(x, y, now, touches = 1)` (2.4.3) is called as
+- `LongPress.start(x, y, now, touches = 1)` (2.4.3.1) is called as
   `start(x, y, now, touches)` from the map's touch handler, which passes the real finger
-  count, and as `start(100, 100, 0)` in the tests (2.4.8(d)), where one finger is assumed.
-- `placeTip(anchor, tip, viewport, gap = 8, margin = 8)` (2.4.4) is called with three
+  count, and as `start(100, 100, 0)` in the tests (2.4.5(d)), where one finger is assumed.
+- `placeTip(anchor, tip, viewport, gap = 8, margin = 8)` (2.4.3.2) is called with three
   arguments by the tooltip component, and also accepts a custom gap and margin.
 
 One implementation serves every call form, so the different forms can never drift
@@ -624,7 +592,7 @@ apart. That is the problem overloading solves in Java.
 
 ---
 
-## 2.4.7 Coding standards
+## 2.4.4 Coding Standards
 
 The team's standard is written in `docs/coding-conventions.md` and checked by CI on every
 push: ruff on Python (100-character lines; pyflakes, pycodestyle, isort, pyupgrade and
@@ -842,7 +810,7 @@ values in components).
 
 ---
 
-## 2.4.8 Unit testing
+## 2.4.5 Unit Testing
 
 I wrote four test files, covering four different units: the touch module, the breakpoints
 module, the `LongPress` class with its `ViewshedError` type, and the two share views on the
@@ -852,7 +820,7 @@ On 2026-12-06 all 19 frontend tests below passed locally (`node --test
 tests/touch.test.ts tests/breakpoints.test.ts tests/viewshedHere.test.ts`: 19 pass,
 0 fail).
 
-### (a) `frontend/tests/touch.test.ts` → tests `touch.ts` (code shown in 2.4.4)
+### (a) `frontend/tests/touch.test.ts` → tests `touch.ts` (code shown in 2.4.3.2)
 
 68 of 68 lines mine. Seven tests cover all five exported functions of the touch module:
 `isTouch`, `tapPreview`, `clearsOnLeave`, `tipFor` and `placeTip`.
@@ -928,14 +896,14 @@ test("the tip sits centred above what was tapped, inside the screen", () => {
 });
 ```
 
-These tests show why the abstraction in 2.4.4 was worth it. The `plain()` and `control()`
+These tests show why the abstraction in 2.4.3.2 was worth it. The `plain()` and `control()`
 builders produce `TipNode` values directly, so the tooltip rules are tested with no browser
 and no DOM. The edge cases are the ones that would break on a real phone: whitespace-only
 titles, a title nested inside an enabled button, a disabled button that must explain itself,
 and a tooltip that would go off the left edge, off the right edge, or above the top of a
 390-pixel-wide iPhone screen.
 
-### (b) `frontend/tests/breakpoints.test.ts` → tests `breakpoints.ts` (code shown in 2.4.7a)
+### (b) `frontend/tests/breakpoints.test.ts` → tests `breakpoints.ts` (code shown in 2.4.4a)
 
 66 of 69 lines mine (lines 38–39 and 41, the folded-layer-list test body, were updated by
 Davis Stapleton).
@@ -1014,12 +982,12 @@ test("no component spells out its own width, height or pointer query", () => {
 
 The first test checks the boundaries exactly: 640/641 and 1279/1280, plus the real device
 widths named in the story's acceptance criteria. The last two tests go beyond the unit
-itself and enforce the coding standard from 2.4.7(a) across the whole frontend. They read
+itself and enforce the coding standard from 2.4.4(a) across the whole frontend. They read
 every stylesheet and component and fail the build if anyone hard-codes a media query
 instead of using `MEDIA`. So the single-source-of-truth rule is checked automatically, not
 just agreed on.
 
-### (c) `tests/test_plan_share.py` → tests `share_views.py` (code shown in 2.4.7c)
+### (c) `tests/test_plan_share.py` → tests `share_views.py` (code shown in 2.4.4c)
 
 135 of 135 lines mine. These are pytest integration tests through Django REST Framework's
 `APIClient`, against a real PostGIS test database. They test `plan_share_view` and
@@ -1174,7 +1142,7 @@ whole public response and checks that the owner's username and email appear nowh
 private fields (`id`, `user`, `share_token`, timestamps) are present. A test that only
 checked "the email field is gone" would miss a leak somewhere else in the response.
 
-### (d) `frontend/tests/viewshedHere.test.ts` → tests the `LongPress` class and `ViewshedError` (code shown in 2.4.3 and 2.4.5)
+### (d) `frontend/tests/viewshedHere.test.ts` → tests the `LongPress` class and `ViewshedError` (code shown in 2.4.3.1 and 2.4.3.3)
 
 104 of 104 lines mine. Seven tests cover the viewshed module: the request URL, the
 successful response, the error messages and the `ViewshedError` subclass, a network
@@ -1290,7 +1258,7 @@ test("drifting, a second finger or lifting early cancels it", () => {
 These tests show two things the other files do not.
 
 - **Testing a class through its public methods only.** The `LongPress` tests never touch
-  the private `origin` or `startedAt` fields (2.4.3); they could not, because the compiler
+  the private `origin` or `startedAt` fields (2.4.3.1); they could not, because the compiler
   forbids it. Each test drives an object through `start`, `move`, `cancel` and `due`, and
   checks only what `due()` answers. The boundaries are exact: one millisecond short of
   the hold time is `false`, the hold time itself is `true`, and asking again afterwards is
@@ -1298,7 +1266,7 @@ These tests show two things the other files do not.
   objects so that each cancel rule is checked on its own: drifting one pixel past the
   limit cancels, drifting two pixels inside it does not, a two-finger start never fires,
   and lifting early cancels.
-- **Testing the inheritance from 2.4.5, without a network.** `t.mock.method` replaces
+- **Testing the inheritance from 2.4.3.3, without a network.** `t.mock.method` replaces
   the browser's `fetch` for the length of one test, so the server's answers (a success,
   a 503 with a reason, a network failure) are faked in memory. The error test checks
   `error instanceof ViewshedError`, which is the exact check the map component relies on,
