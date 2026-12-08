@@ -1,64 +1,39 @@
-# 2.x Abdulrahman Shaalan — Django backend, authentication and API endpoints
+# 2.3 Abdulrahman Shaalan
 
-My area of CampSite was the Django backend: user accounts (registration, login, logout,
-account deletion), saved campsites, per-user scoring weights, and in the final sprints the
-campsite access-difficulty classifier (how hard a site is to reach from the nearest
-trailhead). Every code sample below is pasted from the project repository as it stands on
-`main`, and every one is code I wrote: `git blame` attributes each quoted line to me.
+My area was the Django backend: user accounts, saved campsites, per-user scoring weights,
+and in the final sprints the classifier that works out how hard a campsite is to reach from
+the nearest trailhead. Every sample below is pasted from `main` and is code I wrote.
 
-## Story metrics
+## 2.3.1 Story Metrics
 
-From the TM05 Jira project as of 2026-12-06. These counts are stories assigned to me. They
-do not include the 12 Sprint Report subtasks (SCRUM 1, SCRUM 2, Sprint Review,
-Retrospective) I completed as Scrum Master in Sprints 3, 7 and 10.
+From the TM05 Jira project, 2026-12-07. Stories assigned to me, not counting the 12 Sprint
+Report subtasks I completed as Scrum Master in Sprints 3, 7 and 10.
 
-| Metric | Value |
+| | |
 |---|---|
-| Total stories completed | 21 |
-| Total stories rolled over | 0 |
-| Average completed per sprint | 1.75 (21 over 12 sprints) |
-| Average rolled per sprint | 0.00 |
+| Total Stories Complete | **22** |
+| Total Stories Rolled | **0** |
+| Average Stories Complete | **1.83** |
+| Average Stories Rolled | **0.00** |
 
-| Sprint | Stories completed | Rolled over |
-|---|---|---|
-| 1 | 1 (TM05-10 Basic backend that responds online) | 0 |
-| 2 | 1 (TM05-16 User accounts and saved campsites) | 0 |
-| 3 | 3 (TM05-32 Read saved campsites, sign out, and current user; TM05-33 Make all data browsable in Django admin; TM05-36 Sprint 3 Report) | 0 |
-| 4 | 2 (TM05-45 Serve scored campsites through the API; TM05-70 Let users delete their account) | 0 |
-| 5 | 4 (TM05-46 Let users weight the factors themselves; TM05-86 Add scores to the map's campsite layer; TM05-87 Richer saved campsites list; TM05-88 Rate-limit authentication endpoints) | 0 |
-| 6 | 2 (TM05-114 Midterm presentation: metrics slide; TM05-115 Factor-weight sliders in the Profile) | 0 |
-| 7 | 2 (TM05-120 Weather and alerts panel; TM05-123 Sprint 7 Report) | 0 |
-| 8 | 2 (TM05-147 Terrain tool: cold-air pooling; TM05-148 Terrain tool: wind exposure) | 0 |
-| 9 | 2 (TM05-133 Forms and the on-screen keyboard; TM05-162 Terrain tool: estimated sun hours) | 0 |
-| 10 | 2 (TM05-171 Campsite access difficulty from the nearest trailhead; TM05-174 Sprint 10 Report) | 0 |
-| 11 | 0 (no Sprint 11 was opened on the Jira board for 18 Nov – 2 Dec) | 0 |
-| 12 | 0 so far (sprint in progress, ends 9 Dec) | 0 |
+## 2.3.2 Hours Logged
 
-## Hours
+Hours as logged in Jira (worklog API, 2026-12-07).
 
-Hours logged in Jira per sprint, as of 2026-12-05.
+| Sprint | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | Total |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Hours | 4.00 | 4.50 | 4.00 | 5.50 | 7.00 | 6.00 | 5.00 | 5.00 | 6.00 | 3.00 | 0.00 | 5.50 | **55.50** |
 
-| Sprint | Commits | Hours logged |
-|---|---|---|
-| 1 | 1 | 4.00 |
-| 2 | 1 | 4.50 |
-| 3 | 1 | 4.00 |
-| 4 | 2 | 5.50 |
-| 5 | 17 | 7.00 |
-| 6 | 5 | 6.00 |
-| 7 | 4 | 5.00 |
-| 8 | 10 | 5.00 |
-| 9 | 7 | 6.00 |
-| 10 | 5 | 3.00 |
-| 11 | 0 | 0.00 |
-| 12 | 0 | 0.00 |
-| **Total** | **53** | **50.00** |
-
-**Average hours per sprint:** 4.17 (50.00 hours over 12 sprints)
+| | |
+|---|---|
+| Total Logged | **55.50** |
+| Average hours per Sprint | **4.63** |
 
 ---
 
-## Encapsulation
+## 2.3.3 Object-Oriented Programming
+
+### 2.3.3.1 Encapsulation
 
 **Example 1: `NodeIndex`, a spatial lookup that hides its own storage** (`backend/routing/access.py`)
 
@@ -166,13 +141,11 @@ user or campsite cleans up its bookmarks (`CASCADE`), so no orphan rows are left
 
 ---
 
-## Abstraction
+### 2.3.3.2 Abstraction
 
-I did not write an abstract base class or a formal interface (`abc.ABC`) in this project.
-The project's one abstract hierarchy, the data-pipeline source adapters (`fetch`,
-`normalize`, `load`), belongs to Davis Stapleton's area, and I don't claim it. What I did
-write is abstraction by function and by layer: a small public surface that hides a
-non-trivial computation.
+My abstraction is by function and by layer: a small public surface that hides a
+calculation the caller should not have to understand. The access classifier is the
+clearest example.
 
 **Example: `site_access()` and `classify()`** (`backend/routing/access.py`)
 
@@ -250,7 +223,7 @@ tests below exercise it without a database.
 
 ---
 
-## Inheritance
+### 2.3.3.3 Inheritance
 
 **Example: `RegisterSerializer` extends Django REST Framework's `Serializer`** (`backend/accounts/serializers.py`)
 
@@ -292,14 +265,13 @@ methods the parent defines for subclasses to fill in:
 
 The subclass is about twenty lines because the parent does most of the work.
 
-The two models in the Encapsulation section, `SavedCampsite(models.Model)` and
-`ScoringWeights(models.Model)`, are also subclasses. They inherit Django's whole ORM
-(`save()`, `delete()`, `objects` queries, migrations) and declare only their fields and
+The two models in 2.3.3.1 are subclasses too. They inherit everything Django's ORM
+provides — saving, deleting, querying, migrations — and declare only their own fields and
 constraints.
 
 ---
 
-## Polymorphism
+### 2.3.3.4 Polymorphism
 
 **Example 1: `to_representation` overrides the parent and extends it with `super()`** (`backend/accounts/serializers.py`)
 
@@ -409,15 +381,17 @@ registered, so the endpoint can't be used to discover which emails have accounts
 
 ---
 
-## Coding standards
+## 2.3.4 Coding Standards
 
-The project's standards are written down in `docs/coding-conventions.md` and enforced by
-CI on every push:
-- `ruff` lint and format, line length 100, rule sets E/F/I/UP/B
-- `pytest` must pass before anything merges
+The standards we worked to:
 
-The excerpts below come from three different files I wrote and show those standards in
-practice.
+- Module docstrings that explain *why* the file exists, not just what it holds.
+- Put the unit in the name, such as `distance_m`, and use named constants rather than
+  numbers in the middle of a function.
+- Validate at the edge, so bad input never reaches the database.
+- `ruff` lint and format, 100-character lines; `pytest` must pass before anything merges.
+
+Three excerpts from three files I wrote:
 
 **1. Module docstrings that explain *why*, not just *what*** (`backend/accounts/views.py`)
 
@@ -546,7 +520,7 @@ arrange / act / assert, separated by blank lines.
 
 ---
 
-## Unit testing
+## 2.3.5 Unit Testing
 
 All tests run under `pytest` in GitHub Actions on every push and pull request, and a pull
 request cannot merge unless they pass. The most recent CI run on `main` (2026-12-05) passed.

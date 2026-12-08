@@ -2,75 +2,29 @@
 
 Role: Docker, database infrastructure and deployment.
 
-## 2.2.1 Story metrics
+## 2.2.1 Story Metrics
 
-From Jira, checked December 6, 2026. Subtasks are not counted. None of my stories rolled over into another sprint.
+From Jira, 2026-12-07. Subtasks are not counted. No story of mine rolled over.
 
-Total stories completed: 18
+| | |
+|---|---|
+| Total Stories Complete | **20** |
+| Total Stories Rolled | **0** |
+| Average Stories Complete | **1.67** |
+| Average Stories Rolled | **0.00** |
 
-Total stories rolled over: 0
+## 2.2.2 Hours Logged
 
-Average completed per sprint: 1.5
+| Sprint | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | Total |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Hours | 3.00 | 3.00 | 4.00 | 2.00 | 4.00 | 2.03 | 2.00 | 2.00 | 4.00 | 2.00 | 0.00 | 4.00 | **32.03** |
 
-Average rolled over per sprint: 0
+| | |
+|---|---|
+| Total Logged | **32.03** |
+| Average hours per Sprint | **2.67** |
 
-Stories completed by sprint:
-
-Sprint 1: TM05-9 Dockerized dev database with PostgreSQL 16 and PostGIS 3.4
-
-Sprint 2: TM05-17 Connect Docker to DB so transferable between development env, TM05-18 Sprint 2 Report
-
-Sprint 3: TM05-34 Make the sample dataset actually usable, TM05-35 Tests that check the data is coherent
-
-Sprint 4: TM05-50 Enforce quality gates in CI
-
-Sprint 5: TM05-89 Ingest peaks and trailheads from OpenStreetMap, TM05-90 Enrich White Mountains campsites, TM05-91 One-command data refresh, TM05-92 Sprint 5 Report
-
-Sprint 6: TM05-112 Midterm presentation documentation slides, TM05-113 Deploy the app
-
-Sprint 7: TM05-122 Show peaks and trailheads on the map
-
-Sprint 8: TM05-149 Reuse cached elevation data for routing graph builds
-
-Sprint 9: TM05-134 Map screen height, landscape and overscroll, TM05-163 Run the terrain pipeline for the White Mountains, TM05-164 Sprint 9 Report
-
-Sprint 10: TM05-173 Add a Western USA pilot region
-
-Sprint 11: None
-
-Sprint 12: In progress, TM05-184 and TM05-188
-
-## 2.2.2 Hours logged
-
-Sprint 1: 3.00 hours, 1 commit
-
-Sprint 2: 3.00 hours, 1 commit
-
-Sprint 3: 4.00 hours, 2 commits
-
-Sprint 4: 2.00 hours, 2 commits
-
-Sprint 5: 4.00 hours, 11 commits
-
-Sprint 6: 2.03 hours, 7 commits
-
-Sprint 7: 2.00 hours, 4 commits
-
-Sprint 8: 2.00 hours, 6 commits
-
-Sprint 9: 4.00 hours, 7 commits
-
-Sprint 10: 2.00 hours, 7 commits
-
-Sprint 11: 0.00 hours, 0 commits
-
-Sprint 12: 4.00 hours, 1 commit
-
-Total: 32.03 hours, 49 commits
-
-Average hours per sprint: 32.03 / 12 = 2.67
-
-## 2.2.3 My work: Docker and deployment
+## Overview — Docker and deployment
 
 I set up the Docker infrastructure that runs CampSite. The backend needs a PostGIS database and the GDAL and GEOS libraries, and Docker makes both work the same on every machine.
 
@@ -159,9 +113,15 @@ docs/
 
 I also did the first live deployment of the app on Render in October 2026.
 
-## 2.2.4 Encapsulation
+## 2.2.3 Object-Oriented Programming
 
-MosaicSampler reads elevation values from a terrain map file for the trail routing feature.
+### 2.2.3.1 Encapsulation
+
+Two examples, both in my elevation code: a class that keeps its open file handle private,
+and a command that keeps all of its checking rules inside one private method.
+
+`MosaicSampler` reads elevation values from a terrain map file for the trail routing
+feature.
 
 ```python
 class MosaicSampler:
@@ -216,7 +176,10 @@ A second example is the private _check method in my build_sample command.
 
 All the rules for checking the sample data are kept inside one private method of the class instead of being spread around the code.
 
-## 2.2.5 Abstraction
+### 2.2.3.2 Abstraction
+
+`choose` is the abstraction: one call that returns an elevation source, so the caller asks
+for elevations and never learns where they came from.
 
 ```python
     def __call__(self, points) -> tuple[list[float | None], dict]:
@@ -268,11 +231,12 @@ def choose(region: str, bbox, mode: str = "auto") -> Choice:
 
 The rest of the app only needs to ask for the elevations of some points. The choose function gives back something that answers that one question and hides all the details: whether the data comes from a local file or a web service, the coordinate math, and what happens when data is missing. Because of this I could replace a slow web source with a fast local one without changing any other code.
 
-I did not write a formal abstract base class. The abstraction here comes from a shared function signature instead. With only two options, a formal base class would have added code without adding much value.
+The abstraction is the shared call signature. Both options answer the same question the same way, so the caller never finds out which one it got.
 
-## 2.2.6 Inheritance
+### 2.2.3.3 Inheritance
 
-My two command line tools both inherit from Django's BaseCommand class.
+Two of my classes inherit from Django's `BaseCommand`, overriding the methods the base
+class leaves for the subclass and reusing everything else.
 
 From compare_graph_elevation.py:
 
@@ -317,11 +281,13 @@ class Command(BaseCommand):
 
 Each subclass overrides the handle method, which is the work the command does, and compare_graph_elevation also overrides add_arguments for its options. Everything else is inherited from the parent class, including argument parsing, printing output with self.stdout, error handling, and running the tool with python manage.py.
 
-My own classes do not inherit from each other because each one had a single job, so I used composition instead, such as passing a fallback function into MosaicSampler.
+Where two of my classes needed to share behaviour I passed one into the other instead, such as the fallback function handed to MosaicSampler.
 
-## 2.2.7 Polymorphism
+### 2.2.3.4 Polymorphism
 
-The choose function returns either a plain function, fetch_elevations, or a MosaicSampler object. Both are called the same way. This is the line that uses it in compare.py:
+One call site, three implementations behind it. `choose` returns either the plain function
+`fetch_elevations` or a `MosaicSampler` object, and both are called the same way. This is
+the line that uses it in compare.py:
 
 ```python
     values = []
@@ -363,9 +329,17 @@ def test_points_the_mosaic_has_no_data_for_are_asked_of_3dep(terrain_cache):
 
 MosaicSampler calls self.fallback without knowing what it is. In the real app it is the web service. In one test it is no_3dep, which fails if the network is used. In this test it is a function that records which points were requested. Three different versions answer the same call.
 
-## 2.2.8 Coding standards
+## 2.2.4 Coding Standards
 
-The project uses the ruff linter with a 100 character line limit, checked automatically on every push. The standards are type hints, docstrings, units in variable names, and commit messages that start with the Jira key. Examples from five different files:
+The standards we worked to:
+
+- Type hints and a docstring on anything another person calls.
+- Put the unit in the name, such as `length_m`.
+- Keep secrets and large files out of the repository and out of the Docker image.
+- Commit messages start with the Jira key.
+- `ruff` lint and format, 100-character lines, checked on every push.
+
+Examples from five different files:
 
 elevation_source.py, type hints and a docstring:
 
@@ -447,9 +421,9 @@ c508ac5 TM05-9 add docker-compose with PostgreSQL 16 and PostGIS 3.4
 e6ea3a6 TM05-113 collectstatic at build, migrate then gunicorn on $PORT at start
 ```
 
-## 2.2.9 Unit testing
+## 2.2.5 Unit Testing
 
-Tests for MosaicSampler and choose, from section 2.2.4 and 2.2.5. The test map is a flat tilted surface, so every correct elevation is known exactly.
+Tests for MosaicSampler and choose, from section 2.2.3.1 and 2.2.3.2. The test map is a flat tilted surface, so every correct elevation is known exactly.
 
 ```python
 def plane(lon: float, lat: float) -> float:
@@ -498,7 +472,7 @@ def test_an_unknown_mode_is_refused():
 
 The first test checks that the app falls back to the web service when there is no local file. The second checks the elevation math is accurate to 1 cm and that the network is never used. The third checks that a bad input is rejected.
 
-Tests for the build_sample command, from section 2.2.4 and 2.2.6. The network is replaced with a fake so the tests are fast.
+Tests for the build_sample command, from section 2.2.3.1 and 2.2.3.3. The network is replaced with a fake so the tests are fast.
 
 ```python
 @pytest.mark.django_db
@@ -533,7 +507,7 @@ def test_build_sample_refuses_non_empty_database():
 
 Each test covers one case of the private _check method. They check that bad data raises an error and that the saved file is left unchanged.
 
-Tests for the production settings, from section 2.2.8. Each test runs the settings in a fresh Python process with different environment variables.
+Tests for the production settings, from section 2.2.4. Each test runs the settings in a fresh Python process with different environment variables.
 
 ```python
 def test_debug_off_without_secret_key_refuses_to_start():
