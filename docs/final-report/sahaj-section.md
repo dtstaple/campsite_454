@@ -15,9 +15,9 @@ line with `git blame`.
 
 | Metric | Value |
 |---|---|
-| Total stories completed | **17** |
+| Total stories completed | **18** |
 | Total stories rolled over | **0** |
-| Average stories completed per sprint | **1.42** (17 ÷ 12) |
+| Average stories completed per sprint | **1.50** (18 ÷ 12) |
 | Average stories rolled over per sprint | **0.00** (0 ÷ 12) |
 
 These counts cover every TM05 story assigned to me in Jira (pulled 2026-12-06). Here is
@@ -36,28 +36,28 @@ where each one finished:
 | 9 | 2 | 0 | TM05-130 One set of breakpoints, and a tablet layout; TM05-131 Tap targets, and nothing hidden behind hover |
 | 10 | 1 | 0 | TM05-172 Shareable trip plan links |
 | 11 | 0 | 0 | — |
-| 12 | 0 | 0 | — (TM05-190, writing this report, is still in progress in the current sprint) |
-| **Total** | **17** | **0** | |
+| 12 | 1 | 0 | TM05-190 Write the individual report section |
+| **Total** | **18** | **0** | |
 
 **What the numbers show.**
 
-- **Completed.** Fourteen of the 17 are feature stories, and three are team duties (the
-  Sprint 4 and Sprint 8 reports, and the midterm retrospective slides). The work was
-  spread over the term rather than bunched: 10 of the 12 sprints closed at least one of my
-  stories, and no sprint closed more than three. The busiest sprints (4, 6 and 8, three
+- **Completed.** Fourteen of the 18 are feature stories, three are team duties (the
+  Sprint 4 and Sprint 8 reports, and the midterm retrospective slides), and one is this
+  report. The work was spread over the term rather than bunched: 11 of the 12 sprints
+  closed at least one of my stories, and no sprint closed more than three. The busiest sprints (4, 6 and 8, three
   stories each) were sprints where I also had a team duty alongside my feature work.
 - **Rolled over: zero.** Jira records every sprint a story was in, so a rollover leaves
-  two or more sprints in that field. None of my 17 stories has more than one: each was
+  two or more sprints in that field. None of my 18 stories has more than one: each was
   finished in the sprint it was planned in. The zero is a recorded result, not a
   missing number.
-- **Averages.** 1.42 stories completed per sprint over 12 sprints, and 0.00 rolled over.
-  Counting only the 10 sprints where I closed a story, it is 1.7 per sprint. Together
-  these show a steady, predictable pace: each of my 17 stories was finished in the sprint
+- **Averages.** 1.50 stories completed per sprint over 12 sprints, and 0.00 rolled over.
+  Counting only the 11 sprints where I closed a story, it is 1.64 per sprint. Together
+  these show a steady, predictable pace: each of my 18 stories was finished in the sprint
   it was planned in.
 
 ## 2.4.2 Hours logged
 
-Hours as logged in Jira (worklog API, pulled 2026-12-05; Sprint 12 updated afterwards),
+Hours as logged in Jira (worklog API, pulled 2026-12-07),
 with my commits per sprint alongside for context.
 
 | Sprint | Commits | Hours logged |
@@ -73,12 +73,12 @@ with my commits per sprint alongside for context.
 | 9 | 8 | 3.50 |
 | 10 | 4 | 2.50 |
 | 11 | 0 | 0.00 |
-| 12 | 0 | 1.50 |
-| **Total** | **42** | **33.00** |
+| 12 | 1 | 5.50 |
+| **Total** | **43** | **37.00** |
 
-**Total hours logged:** **33.00 hours** across 12 sprints.
+**Total hours logged:** **37.00 hours** across 12 sprints.
 
-**Average hours per sprint:** 33.00 ÷ 12 sprints = **2.75 hours**
+**Average hours per sprint:** 37.00 ÷ 12 sprints = **3.08 hours**
 
 **What the numbers show.** My hours were steady rather than concentrated: every sprint
 from 1 to 10 has between 2.00 and 5.00 hours logged, with the most in Sprint 6 (5.00

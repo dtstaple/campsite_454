@@ -4,13 +4,13 @@ Role: Docker, database infrastructure and deployment.
 
 ## 2.2.1 Story metrics
 
-From Jira, checked December 6, 2026. Subtasks are not counted. None of my stories rolled over into another sprint.
+From Jira, checked December 7, 2026. Subtasks are not counted. None of my stories rolled over into another sprint.
 
-Total stories completed: 18
+Total stories completed: 20
 
 Total stories rolled over: 0
 
-Average completed per sprint: 1.5
+Average completed per sprint: 1.67
 
 Average rolled over per sprint: 0
 
@@ -38,7 +38,7 @@ Sprint 10: TM05-173 Add a Western USA pilot region
 
 Sprint 11: None
 
-Sprint 12: In progress, TM05-184 and TM05-188
+Sprint 12: TM05-184 Compile team story metrics and hours logged, TM05-188 Individual report documents
 
 ## 2.2.2 Hours logged
 
