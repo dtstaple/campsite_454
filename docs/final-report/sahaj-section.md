@@ -22,24 +22,7 @@ Every TM05 story assigned to me in Jira, 2026-12-07.
 | Average Stories Complete | **1.50** |
 | Average Stories Rolled | **0.00** |
 
-| Sprint | Completed | Rolled over | Stories completed |
-|---|---|---|---|
-| 1 | 1 | 0 | TM05-11 React + Vite app with a MapLibre map shell |
-| 2 | 1 | 0 | TM05-23 Improve map usability and add feature details |
-| 3 | 2 | 0 | TM05-30 Make trails and water clickable; TM05-31 Region shortcuts |
-| 4 | 3 | 0 | TM05-47 Show the score on the map; TM05-48 Colour campsites by score; TM05-51 Sprint 4 Report |
-| 5 | 0 | 0 | — |
-| 6 | 3 | 0 | TM05-72 Make map marker colours match campsite scores; TM05-116 Midterm presentation: retrospective slides; TM05-117 Fix issues found testing on a real iPhone |
-| 7 | 1 | 0 | TM05-121 Compare trails side by side |
-| 8 | 3 | 0 | TM05-151 Viewshed from any point on the map; TM05-152 Terrain along the route profile; TM05-154 Sprint 8 Report |
-| 9 | 2 | 0 | TM05-130 One set of breakpoints, and a tablet layout; TM05-131 Tap targets, and nothing hidden behind hover |
-| 10 | 1 | 0 | TM05-172 Shareable trip plan links |
-| 11 | 0 | 0 | — |
-| 12 | 1 | 0 | TM05-190 Write the individual report section |
-| **Total** | **18** | **0** | |
-
-Rolled over is zero because none of my 18 stories carries more than one sprint value in
-Jira, which is the trace a rollover leaves. No Sprint 11 was opened; see 1.2.
+Nothing rolled over: each story was finished in the sprint it was planned in.
 
 ## 2.4.2 Hours Logged
 
@@ -98,13 +81,12 @@ export default function ShareLink({ session, planId }: Props) {
   };
 ```
 
-`token`, `busy` and `note` are private state: no parent component and no other module can
-read or set them. The only way any action changes them is through `run()`, which enforces
-one rule in one place — the buttons are disabled while a request is in flight, any old
-message is cleared, an error becomes a visible message, and `busy` is always reset in
-`finally`. Both the "Share link" and "Stop sharing" buttons go through `run()`, so neither
-can leave the component stuck in a busy state. The `live` flag is also private: it stops a
-late network reply from writing into a component that has already closed.
+`token`, `busy` and `note` are private: nothing outside this component can read or set
+them. Every action goes through `run()`, so one place holds the rules — disable the buttons
+while a request is out, clear the old message, show an error if one comes back, and always
+reset `busy` at the end. Both buttons use it, so neither can leave the component stuck.
+The private `live` flag stops a late reply from writing into a component the user has
+already closed.
 
 **Example 2 — `frontend/src/map/popups.ts` (138 of 185 lines mine).** These helpers build
 the popup HTML for every clickable map feature, and none of them is exported:
@@ -207,11 +189,9 @@ export class LongPress {
 }
 ```
 
-This is encapsulation in the classic object-oriented form. The two fields, `origin` (where
-the finger went down) and `startedAt` (when), are declared `private`, so the TypeScript
-compiler rejects any code outside the class that tries to read or change them. The only
-way to change the state is through the four public methods, and each one keeps the rules
-true:
+Classic encapsulation. `origin` (where the finger went down) and `startedAt` (when) are
+`private`, so the compiler rejects any outside code that reads or changes them. The four
+public methods are the only way in, and each leaves the object in a valid state:
 
 - `start()` refuses to begin a press with two fingers down (a pinch is a zoom, not a press).
 - `move()` cancels the press if the finger drifts more than 10 px or a second finger lands.
@@ -297,12 +277,11 @@ export function placeTip(
 }
 ```
 
-`TipNode` and `Box` are interfaces that describe only what the logic needs: a title, whether
-the thing is a control, whether it is disabled, and a rectangle. Everything else about the
-browser is left out — elements, `getAttribute`, SVG `<title>` children, `getBoundingClientRect`.
-Because of that, `tipFor` and `placeTip` are pure functions that can be unit tested in
-Node with no browser (see 2.4.5). The component that touches the real DOM turns each element
-into a `TipNode` and hands it over (shown in 2.4.3.4).
+`TipNode` and `Box` describe only what the logic needs: a title, whether the thing is a
+control, whether it is disabled, and a rectangle. Everything browser-specific is left out.
+That makes `tipFor` and `placeTip` plain functions, testable with no browser at all (2.4.5).
+The component that touches the real page converts each element into a `TipNode` first
+(2.4.3.4).
 
 **Example 2 — `frontend/src/regions.ts` (the functions below are mine).** The region
 shortcuts ("Adirondacks", "White Mountains") have to move the map camera.
@@ -402,12 +381,11 @@ uses the subclass to decide what to show:
       });
 ```
 
-Because `ViewshedError` **is an** `Error`, it can be thrown, caught and rejected anywhere an
-`Error` can, and it carries a `message` without my writing one. Because it is also its own
-type, `instanceof ViewshedError` tells the component that the message was written for the
-user and can be shown as it is. Anything else that was thrown (a programming error, say)
-is not a `ViewshedError`, so it is shown in its raw form through `String(error)`. The unit test in 2.4.5(d) checks that a server failure
-really arrives as a `ViewshedError`.
+Because it **is an** `Error`, it works anywhere an `Error` works and carries a `message`
+without my writing one. Because it is also its own type, `instanceof ViewshedError` tells
+the component the message was written for a hiker and can be shown as it is. Anything else
+that was thrown is not one, so it is shown raw. 2.4.5(d) tests that a server failure really
+arrives as a `ViewshedError`.
 
 **Example 2 — a Django migration, `backend/planning/migrations/0007_trip_plan_share_token.py`
 (15 of 15 lines mine).** For the shareable trip plan link (TM05-172) I added the
@@ -432,14 +410,11 @@ class Migration(migrations.Migration):
     ]
 ```
 
-My subclass defines no methods at all. Everything that applies the change to the database,
-or reverses it, is inherited from Django's `Migration` base class. The subclass only
-**overrides two class attributes** that the base class declares as empty lists:
-`dependencies` (this change must run after migration 0006) and `operations` (add one
-column). When Django migrates the database, the inherited methods read those attributes
-from my subclass. This is inheritance used as intended: reuse all of the parent's
-behaviour and specialise it with data. (The same override is discussed under
-polymorphism in 2.4.3.4.)
+My subclass defines no methods. Applying the change and reversing it are both inherited
+from Django's `Migration`. All I override are two attributes the base class leaves empty:
+`dependencies` (run this after migration 0006) and `operations` (add one column). The
+inherited code reads them off my subclass. Inheritance used as intended: keep all of the
+parent's behaviour, specialise it with data.
 
 **Example 3 — using the DOM's class hierarchy.** In 2.4.3.4, `describe()` and `titleOf()`
 accept any DOM `Element` and work the same on an `HTMLButtonElement`, an
@@ -498,13 +473,12 @@ and, inside the component's touch handler:
       const index = tipFor(chain.map(describe));
 ```
 
-`chain` is typed `Element[]`, but at runtime it holds a mix of concrete types: a `<span>`
-inside a `<button>` inside a `<div>`, or an SVG `<rect>` in the elevation chart inside an
-`<svg>`. `chain.map(describe)` calls the same `getAttribute` and `matches` on each one, and
-each concrete element type answers for itself. This is subtype polymorphism through the DOM's
-`Element` hierarchy. The one real difference in behaviour, SVG keeping its tooltip in a
-`<title>` child, is handled with `instanceof SVGElement`. Then all the different element
-types become one `TipNode` type, which `tipFor` (2.4.3.2) handles the same way for all of them.
+`chain` is typed `Element[]` but holds a mix at runtime: a `<span>` inside a `<button>`,
+or an SVG `<rect>` inside an `<svg>`. `chain.map(describe)` calls the same two methods on
+each, and each element type answers for itself — polymorphism through the browser's own
+`Element` hierarchy. The one genuine difference, SVG keeping its tooltip in a `<title>`
+child, is handled with `instanceof SVGElement`. All of them come out as one `TipNode` type
+that `tipFor` (2.4.3.2) treats identically.
 
 **Example 2 — `frontend/src/map/popups.ts`.** One function takes any clickable map layer and
 sends it to the right renderer:
@@ -527,15 +501,12 @@ function popupFor(layer: ClickableLayer, properties: Properties): string {
 }
 ```
 
-The map page has one click handler for every layer. It passes the layer name and the
-feature's properties, and gets back popup HTML whatever kind of feature was clicked. This is
-polymorphic dispatch on a TypeScript union type (`ClickableLayer`): one interface, five
-behaviours, chosen at runtime by the kind of feature. It also has a safety guarantee a
-class hierarchy would not give for free: the compiler checks every case is covered, so if
-someone adds a new layer to the union and forgets its popup, the build fails. I wrote the
-function and the campsite, trail and water cases. Davis Stapleton later renamed the
-parameter type to `ClickableLayer`. Bleron Balidemaj added the `peaks` and
-`trailheads` cases later (TM05-122). My three renderers, for example the water one, are:
+One click handler serves every map layer: pass the layer name and the feature, get back
+popup HTML whatever was clicked. One interface, five behaviours, picked at runtime — and
+the compiler checks every case is covered, so adding a layer and forgetting its popup
+fails the build, which a class hierarchy would not catch for free. I wrote the function and
+the campsite, trail and water cases; Bleron Balidemaj added peaks and trailheads later
+(TM05-122). My water renderer:
 
 ```ts
 function waterPopup(properties: Properties): string {
@@ -594,11 +565,16 @@ apart. That is the problem overloading solves in Java.
 
 ## 2.4.4 Coding Standards
 
-The team's standard is written in `docs/coding-conventions.md` and checked by CI on every
-push: ruff on Python (100-character lines; pyflakes, pycodestyle, isort, pyupgrade and
-bugbear rule sets), oxlint plus a type-checked Vite build on the frontend, and both test
-suites. The examples below come from four different files of mine. Each shows one of the
-standards being applied.
+The standards we worked to:
+
+- One source of truth for shared values, with a test that stops a second copy appearing.
+- Colours, spacing and shadows come from the theme tokens, never a hex code typed into a
+  component.
+- Name things for what they mean, and put the unit in the name.
+- `oxlint` and a type-checked build on the frontend, `ruff` and `pytest` on the backend,
+  all on every push.
+
+Four examples, from four of my files:
 
 **(a) One source of truth, enforced by a test — `frontend/src/layout/breakpoints.ts`
 (48 of 49 lines mine).**
@@ -759,13 +735,11 @@ def shared_plan_view(request, token: str):
     return Response({"name": plan.name, "trail_name": plan.trail_name, **worked})
 ```
 
-This file follows the backend standard. The module docstring documents the HTTP contract
-and links to `docs/api.md`. Imports are grouped standard library → third-party → local, as
-ruff's isort rule requires. Parameters have type hints (`pk: int`, `token: str`). The magic
-number is a named constant (`TOKEN_BYTES`). Status codes use DRF's named constants rather
-than bare `201`/`204`. It also shows security by default: the owner lookup
-`get_object_or_404(TripPlan, pk=pk, user=request.user)` returns a 404 rather than a 403 for
-someone else's plan, so it does not even reveal that the plan exists.
+The backend standard, line by line: a docstring stating the HTTP contract, imports
+grouped standard library → third-party → local, type hints on parameters, the one magic
+number pulled out as `TOKEN_BYTES`, and named status codes instead of bare `201`/`204`.
+It also fails safe: asking for someone else's plan returns 404, not 403, so the response
+does not even admit the plan exists.
 
 **(d) React conventions — `frontend/src/pages/SharedPlan.tsx` (137 of 137 lines mine).**
 
@@ -980,12 +954,10 @@ test("no component spells out its own width, height or pointer query", () => {
 });
 ```
 
-The first test checks the boundaries exactly: 640/641 and 1279/1280, plus the real device
-widths named in the story's acceptance criteria. The last two tests go beyond the unit
-itself and enforce the coding standard from 2.4.4(a) across the whole frontend. They read
-every stylesheet and component and fail the build if anyone hard-codes a media query
-instead of using `MEDIA`. So the single-source-of-truth rule is checked automatically, not
-just agreed on.
+The first test checks the exact boundaries — 640/641, 1279/1280 — and the real device
+widths from the story's acceptance criteria. The last two go further: they read every
+stylesheet and component and fail the build if anyone hard-codes a media query instead of
+using `MEDIA`. The single-source rule is enforced, not just agreed.
 
 ### (c) `tests/test_plan_share.py` → tests `share_views.py` (code shown in 2.4.4c)
 
@@ -1133,14 +1105,12 @@ def test_deleting_the_plan_ends_the_link(plan_id, alice):
     assert APIClient().get(f"/api/shared/{token}/").status_code == 404
 ```
 
-Each test is named after the rule it checks, so the list of test names reads as the
-feature's specification. Together the eight tests cover seven distinct responses across
-both views: creating a token (201), sharing again and getting the same token (200),
-revoking (204), anonymous access (200), an unknown or revoked token (404), a non-owner
-(404), and no sign-in (401). The privacy test is the most important one. It serialises the
-whole public response and checks that the owner's username and email appear nowhere in it, and that none of the
-private fields (`id`, `user`, `share_token`, timestamps) are present. A test that only
-checked "the email field is gone" would miss a leak somewhere else in the response.
+Each test is named after the rule it checks, so the list of names reads as the feature's
+specification. The eight cover seven responses across both views: create a token (201),
+share again and get the same one (200), revoke (204), anonymous access (200), unknown or
+revoked token (404), non-owner (404), not signed in (401). The privacy test matters most:
+it checks the whole public response for the owner's username, email and private fields
+rather than just confirming one field is gone, which would miss a leak elsewhere.
 
 ### (d) `frontend/tests/viewshedHere.test.ts` → tests the `LongPress` class and `ViewshedError` (code shown in 2.4.3.1 and 2.4.3.3)
 

@@ -9,24 +9,17 @@ repository as it stands on `main`, and `git blame` attributes each quoted line t
 
 ## 2.1.1 Story Metrics
 
-From the TM05 Jira project on 2026-12-07. These are stories assigned to me, not counting
-Sprint Report subtasks.
+From the TM05 Jira project, 2026-12-07. Stories assigned to me, not counting Sprint
+Report subtasks. Two of the 81 were finished before Sprint 1 opened and belong to no
+sprint.
 
 | | |
 |---|---|
-| Total Stories Complete | 81 |
-| Total Stories Rolled | 0 |
-| Average Stories Complete | 6.75 |
-| Average Stories Rolled | 0.00 |
+| Total Stories Complete | **81** |
+| Total Stories Rolled | **0** |
+| Average Stories Complete | **6.75** |
+| Average Stories Rolled | **0.00** |
 
-| Sprint | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | Total |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Completed | 2 | 4 | 6 | 18 | 22 | 3 | 10 | 3 | 2 | 2 | 0 | 7 | **79** |
-| Rolled over | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **0** |
-
-79 in sprints plus 2 outside any sprint (TM05-1, the Jira setup before Sprint 1 opened,
-and TM05-41, a tooling fix) = 81. No Sprint 11 was opened; see 1.2. Rolled over is zero
-because no story of mine carries two sprint values in Jira, the trace a rollover leaves.
 
 ---
 
@@ -461,7 +454,16 @@ implementations.
 
 ## 2.1.4 Coding Standards
 
-Full standard: `docs/coding-conventions.md`. Four examples from four files.
+The standards we worked to:
+
+- Put the unit in the name — `distance_m`, `length_km` — and measure in metres, never in
+  degrees of latitude and longitude.
+- Comments say *why*, not what the line already says.
+- Fail loudly, and put the fix in the error message. No silent defaults.
+- Named constants instead of numbers buried in code.
+- `ruff` lint and format on every push; `main` refuses a merge while CI is red.
+
+Four examples, from four files.
 
 **1. Metres, never degrees — and the unit in the name (`backend/geodata/distance.py`).**
 

@@ -1,10 +1,8 @@
 # 2.3 Abdulrahman Shaalan
 
-My area of CampSite was the Django backend: user accounts (registration, login, logout,
-account deletion), saved campsites, per-user scoring weights, and in the final sprints the
-campsite access-difficulty classifier (how hard a site is to reach from the nearest
-trailhead). Every code sample below is pasted from the project repository as it stands on
-`main`, and every one is code I wrote: `git blame` attributes each quoted line to me.
+My area was the Django backend: user accounts, saved campsites, per-user scoring weights,
+and in the final sprints the classifier that works out how hard a campsite is to reach from
+the nearest trailhead. Every sample below is pasted from `main` and is code I wrote.
 
 ## 2.3.1 Story Metrics
 
@@ -17,21 +15,6 @@ Report subtasks I completed as Scrum Master in Sprints 3, 7 and 10.
 | Total Stories Rolled | **0** |
 | Average Stories Complete | **1.83** |
 | Average Stories Rolled | **0.00** |
-
-| Sprint | Stories completed | Rolled over |
-|---|---|---|
-| 1 | 1 (TM05-10 Basic backend that responds online) | 0 |
-| 2 | 1 (TM05-16 User accounts and saved campsites) | 0 |
-| 3 | 3 (TM05-32 Read saved campsites, sign out, and current user; TM05-33 Make all data browsable in Django admin; TM05-36 Sprint 3 Report) | 0 |
-| 4 | 2 (TM05-45 Serve scored campsites through the API; TM05-70 Let users delete their account) | 0 |
-| 5 | 4 (TM05-46 Let users weight the factors themselves; TM05-86 Add scores to the map's campsite layer; TM05-87 Richer saved campsites list; TM05-88 Rate-limit authentication endpoints) | 0 |
-| 6 | 2 (TM05-114 Midterm presentation: metrics slide; TM05-115 Factor-weight sliders in the Profile) | 0 |
-| 7 | 2 (TM05-120 Weather and alerts panel; TM05-123 Sprint 7 Report) | 0 |
-| 8 | 2 (TM05-147 Terrain tool: cold-air pooling; TM05-148 Terrain tool: wind exposure) | 0 |
-| 9 | 2 (TM05-133 Forms and the on-screen keyboard; TM05-162 Terrain tool: estimated sun hours) | 0 |
-| 10 | 2 (TM05-171 Campsite access difficulty from the nearest trailhead; TM05-174 Sprint 10 Report) | 0 |
-| 11 | 0 (no Sprint 11 was opened on the Jira board for 18 Nov – 2 Dec) | 0 |
-| 12 | 1 (TM05-189 Write the individual report section) | 0 |
 
 ## 2.3.2 Hours Logged
 
@@ -160,11 +143,9 @@ user or campsite cleans up its bookmarks (`CASCADE`), so no orphan rows are left
 
 ### 2.3.3.2 Abstraction
 
-I did not write an abstract base class or a formal interface (`abc.ABC`) in this project.
-The project's one abstract hierarchy, the data-pipeline source adapters (`fetch`,
-`normalize`, `load`), belongs to Davis Stapleton's area, and I don't claim it. What I did
-write is abstraction by function and by layer: a small public surface that hides a
-non-trivial computation.
+My abstraction is by function and by layer: a small public surface that hides a
+calculation the caller should not have to understand. The access classifier is the
+clearest example.
 
 **Example: `site_access()` and `classify()`** (`backend/routing/access.py`)
 
@@ -284,9 +265,8 @@ methods the parent defines for subclasses to fill in:
 
 The subclass is about twenty lines because the parent does most of the work.
 
-The two models in the Encapsulation section, `SavedCampsite(models.Model)` and
-`ScoringWeights(models.Model)`, are also subclasses. They inherit Django's whole ORM
-(`save()`, `delete()`, `objects` queries, migrations) and declare only their fields and
+The two models in 2.3.3.1 are subclasses too. They inherit everything Django's ORM
+provides — saving, deleting, querying, migrations — and declare only their own fields and
 constraints.
 
 ---
@@ -403,13 +383,15 @@ registered, so the endpoint can't be used to discover which emails have accounts
 
 ## 2.3.4 Coding Standards
 
-The project's standards are written down in `docs/coding-conventions.md` and enforced by
-CI on every push:
-- `ruff` lint and format, line length 100, rule sets E/F/I/UP/B
-- `pytest` must pass before anything merges
+The standards we worked to:
 
-The excerpts below come from three different files I wrote and show those standards in
-practice.
+- Module docstrings that explain *why* the file exists, not just what it holds.
+- Put the unit in the name, such as `distance_m`, and use named constants rather than
+  numbers in the middle of a function.
+- Validate at the edge, so bad input never reaches the database.
+- `ruff` lint and format, 100-character lines; `pytest` must pass before anything merges.
+
+Three excerpts from three files I wrote:
 
 **1. Module docstrings that explain *why*, not just *what*** (`backend/accounts/views.py`)
 

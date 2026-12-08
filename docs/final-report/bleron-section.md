@@ -13,26 +13,6 @@ From Jira, 2026-12-07. Subtasks are not counted. No story of mine rolled over.
 | Average Stories Complete | **1.67** |
 | Average Stories Rolled | **0.00** |
 
-| Sprint | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | Total |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Completed | 1 | 2 | 2 | 1 | 4 | 2 | 1 | 1 | 3 | 1 | 0 | 2 | **20** |
-| Rolled over | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **0** |
-
-| Sprint | Stories |
-|---|---|
-| 1 | TM05-9 Dockerized dev database, PostgreSQL 16 + PostGIS 3.4 |
-| 2 | TM05-17 Connect Docker to the DB so it transfers between dev environments; TM05-18 Sprint 2 Report |
-| 3 | TM05-34 Make the sample dataset usable; TM05-35 Tests that check the data is coherent |
-| 4 | TM05-50 Enforce quality gates in CI |
-| 5 | TM05-89 Ingest peaks and trailheads from OSM; TM05-90 Enrich White Mountains campsites; TM05-91 One-command data refresh; TM05-92 Sprint 5 Report |
-| 6 | TM05-112 Midterm presentation documentation slides; TM05-113 Deploy the app |
-| 7 | TM05-122 Show peaks and trailheads on the map |
-| 8 | TM05-149 Reuse cached elevation data for routing graph builds |
-| 9 | TM05-134 Map screen height, landscape and overscroll; TM05-163 Run the terrain pipeline for the White Mountains; TM05-164 Sprint 9 Report |
-| 10 | TM05-173 Add a Western USA pilot region |
-| 11 | None — no Sprint 11 was opened (see 1.2) |
-| 12 | TM05-184 Compile team story metrics and hours; TM05-188 Individual report documents |
-
 ## 2.2.2 Hours Logged
 
 | Sprint | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | Total |
@@ -244,7 +224,7 @@ def choose(region: str, bbox, mode: str = "auto") -> Choice:
 
 The rest of the app only needs to ask for the elevations of some points. The choose function gives back something that answers that one question and hides all the details: whether the data comes from a local file or a web service, the coordinate math, and what happens when data is missing. Because of this I could replace a slow web source with a fast local one without changing any other code.
 
-I did not write a formal abstract base class. The abstraction here comes from a shared function signature instead. With only two options, a formal base class would have added code without adding much value.
+The abstraction is the shared call signature. Both options answer the same question the same way, so the caller never finds out which one it got.
 
 ### 2.2.3.3 Inheritance
 
@@ -293,7 +273,7 @@ class Command(BaseCommand):
 
 Each subclass overrides the handle method, which is the work the command does, and compare_graph_elevation also overrides add_arguments for its options. Everything else is inherited from the parent class, including argument parsing, printing output with self.stdout, error handling, and running the tool with python manage.py.
 
-My own classes do not inherit from each other because each one had a single job, so I used composition instead, such as passing a fallback function into MosaicSampler.
+Where two of my classes needed to share behaviour I passed one into the other instead, such as the fallback function handed to MosaicSampler.
 
 ### 2.2.3.4 Polymorphism
 
@@ -341,7 +321,15 @@ MosaicSampler calls self.fallback without knowing what it is. In the real app it
 
 ## 2.2.4 Coding Standards
 
-The project uses the ruff linter with a 100 character line limit, checked automatically on every push. The standards are type hints, docstrings, units in variable names, and commit messages that start with the Jira key. Examples from five different files:
+The standards we worked to:
+
+- Type hints and a docstring on anything another person calls.
+- Put the unit in the name, such as `length_m`.
+- Keep secrets and large files out of the repository and out of the Docker image.
+- Commit messages start with the Jira key.
+- `ruff` lint and format, 100-character lines, checked on every push.
+
+Examples from five different files:
 
 elevation_source.py, type hints and a docstring:
 

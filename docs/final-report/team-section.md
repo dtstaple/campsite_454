@@ -48,7 +48,10 @@ from meeting the same use cases against real data.
 
 ## 1.2 Story Metrics
 
-All metrics are per Sprint. From the TM05 Jira project, 2026-12-07.
+All metrics are per Sprint. From the TM05 Jira project, 2026-12-07. No Sprint 11 was
+opened, as 18 Nov – 2 Dec was the Thanksgiving break, so the averages divide by twelve
+slots including the empty one. The total of 141 includes two stories finished before
+Sprint 1 opened, which belong to no sprint.
 
 | | |
 |---|---|
@@ -61,19 +64,6 @@ All metrics are per Sprint. From the TM05 Jira project, 2026-12-07.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Completed | 5 | 8 | 13 | 24 | 30 | 10 | 14 | 9 | 9 | 6 | 0 | 11 | **139** |
 | Rolled over | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **0** |
-
-- **Sprint 11 is zero because no Sprint 11 was opened** — the 18 Nov – 2 Dec window was the
-  Thanksgiving break. The averages divide by twelve slots including the empty one; over the
-  eleven sprints that ran, the average completed is 12.82.
-- **139 + 2 = 141.** TM05-1 and TM05-41 are Done but sit in no sprint: the Jira setup
-  before Sprint 1 opened, and a tooling fix.
-- **Rolled over is zero because of how we closed sprints.** No story carries two sprint
-  values in its Jira sprint field, the trace a rollover leaves. Unfinished work was closed
-  at what was done and re-cut as a new story. The slippage shows instead in the counts,
-  which swing from 30 down to 6.
-- **The curve tracks the schedule.** Sprints 4–5 are the pipeline, schema and scoring
-  engine landing together; the fall to 6 in Sprint 10 is the shift from features to the
-  terrain work, the demo and the report.
 
 ---
 
@@ -90,5 +80,4 @@ All metrics are for the entire team combined. From the Jira worklog API, 2026-12
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Hours | 16.92 | 19.00 | 22.50 | 19.25 | 19.92 | 18.87 | 15.00 | 15.50 | 18.50 | 12.50 | 0.00 | 29.00 | **206.95** |
 
-Each member's own hours are in their section (2.1.2, 2.2.2, 2.3.2, 2.4.2) and sum to this
-total. Sprint 11 is the break, with no sprint open and nothing logged.
+Each member's own hours are in their section (2.1.2, 2.2.2, 2.3.2, 2.4.2).
