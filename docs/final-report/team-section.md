@@ -61,7 +61,7 @@ All metrics are per Sprint. From the TM05 Jira project, 2026-12-07.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Completed | 5 | 8 | 13 | 24 | 30 | 10 | 14 | 9 | 9 | 6 | 0 | 11 | **139** |
 | Rolled over | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **0** |
-| Story points | 16 | 40 | 43 | 92 | 98 | 30 | 49 | 23 | 31 | 25 | 0 | 52 | **499** |
+| Story points\* | 16 | 40 | 43 | 92 | 98 | 30 | 49 | 23 | 31 | 25 | 0 | 52 | **499** |
 
 **Totals.** 141 completed: the 139 above plus two finished before Sprint 1 opened, which
 belong to no sprint. 499 story points.
@@ -70,11 +70,18 @@ belong to no sprint. 499 story points.
 empty because no Sprint 11 was opened — 18 Nov – 2 Dec was the Thanksgiving break — so
 across the eleven sprints that actually ran the averages are 12.82 stories and 45.4 points.
 
-**The swings are real differences in output, not differences in story size.** Completed
-stories range from 5 to 30 a sprint, and the points move with them rather than against
-them, so a light sprint is a sprint that absorbed less work, not one that happened to hold
-bigger stories. The shape follows the course calendar more than the backlog. Sprints 4 and
-5 are the peak, when the pipeline, the schema and the scoring engine all landed in the same
+**\* Story points are a relative size, not hours.** They are Fibonacci values (1, 2, 3, 5,
+8, 13) assigned per story at planning. The hours in 1.3 are our effort measure; the points
+are not convertible to them, and Sprint 5 makes that obvious — 98 points against 19.92
+team hours. Sprints 4 and 5 also carry the highest counts because that is where we split
+the work most finely: rather than one 13-point story for, say, the trail detail page, we
+cut it into several small ones so each carried its own description and acceptance criteria
+and could be accepted on its own. That is why those sprints show 24 and 30 stories where
+later sprints show 6 to 11. Point totals across those two groups of sprints are therefore
+not directly comparable, and the hours are the better guide to effort.
+
+**The shape follows the course calendar more than the backlog.** Sprints 4 and 5 are the
+peak, when the pipeline, the schema and the scoring engine all landed in the same
 fortnight. The fall to 10 in Sprint 6 is the week of the midterm presentation. Sprints 8
 through 10 sit between 6 and 9 as exams and deadlines in our other courses took the
 evenings. Sprint 11 is the break. Sprint 12 climbs back to 11 stories and 52 points for the
