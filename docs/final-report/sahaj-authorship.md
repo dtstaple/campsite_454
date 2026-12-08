@@ -43,9 +43,35 @@ worse than having a thin section.
 
 ### Inheritance
 
-**NONE — read this**
+**NONE — and here is exactly what to write**
 
-There is no class inheritance in the code you own. Your work is React function components and TypeScript interfaces, which is the normal idiom there and not a mistake. **Write the honest paragraph.** Say the frontend uses composition and interface contracts rather than class hierarchies, name `TipNode` and `Region` as the contracts, and say the project's inheritance lives in the Django and scoring layers that you did not write. Stating this scores above zero. Leaving the heading empty scores zero.
+I searched every file you substantially own. There is no `class`, `extends` or
+`implements` anywhere in your code. That is not a mistake: React function
+components and TypeScript interfaces are the correct idiom for the frontend, and
+`tests/test_plan_share.py` is pytest's function-and-fixture style rather than
+`unittest.TestCase` subclasses.
+
+So do not leave the heading empty. Paste something like this, in your own words,
+and show the two interfaces named in it:
+
+> My contribution to CampSite was the frontend and the plan-sharing endpoints. I
+> did not write class inheritance, because neither area uses it. React components
+> in this project are functions composed together rather than a class hierarchy,
+> and my Python work (`backend/planning/share_views.py`, `tests/test_plan_share.py`)
+> uses Django REST Framework's function-based views and pytest's fixture style,
+> neither of which subclasses anything.
+>
+> Where a class hierarchy would supply a contract, I used TypeScript interfaces
+> instead. `TipNode` in `frontend/src/input/touch.ts` and `Region` in
+> `frontend/src/regions.ts` each define a shape that several concrete values
+> satisfy, which is the same substitutability an abstract base class provides,
+> enforced by the compiler rather than at runtime.
+>
+> The project's inheritance lives in the Django models and serializers and in the
+> scoring engine's abstract base classes, which other team members wrote.
+
+This is the difference between scoring above zero and scoring zero. Naming the
+gap and explaining it is what the assignment asks for.
 
 ### Polymorphism
 
